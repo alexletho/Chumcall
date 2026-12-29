@@ -1,4 +1,4 @@
-// Connection details panel (I) + how much CPU / memory DuoCall uses in typical calls.
+// Connection details panel (I) + how much CPU / memory Chumcall uses in typical calls.
 // The numbers are printed for the record; checks only make sure they are shown and sane.
 // Note: in a VM without a GPU everything (video encoding, drawing) runs on the CPU, so
 // real computers use noticeably less.
@@ -9,11 +9,11 @@ L.run(async () => {
   const browser = await L.launchBrowser();
   const results = [];
   const measure = async (A, label, secs = 6) => {
-    await A.evaluate(() => window.duocall.appMetrics()); // start a fresh measuring window
+    await A.evaluate(() => window.chumcall.appMetrics()); // start a fresh measuring window
     let cpu = 0, mem = 0, n = 0;
     for (let i = 0; i < secs; i++) {
       await A.waitForTimeout(1000);
-      const m = await A.evaluate(() => window.duocall.appMetrics());
+      const m = await A.evaluate(() => window.chumcall.appMetrics());
       cpu += m.cpu; mem = Math.max(mem, m.memMB); n++;
     }
     results.push([label, Math.round(cpu / n), Math.round(mem)]);
@@ -40,7 +40,7 @@ L.run(async () => {
   await app.close();
 
   L.step('measurements: sharing the real screen (moving picture, 1080p60, no mic here)');
-  // moving content on the screen DuoCall shares (a separate browser, not counted as DuoCall)
+  // moving content on the screen Chumcall shares (a separate browser, not counted as Chumcall)
   const anim = await L.chromium.launch({ headless: false, env: L.cleanEnv(), args: ['--window-position=0,0', '--window-size=1920,1080', '--kiosk'] });
   const ap = await anim.newPage({ viewport: null });
   await ap.setContent(`<body style="margin:0;overflow:hidden;background:#000"><canvas id=c></canvas><script>
@@ -53,7 +53,7 @@ L.run(async () => {
   await A.click('#btnShare');
   await A.waitForTimeout(800);
   if (await A.isVisible('#picker')) await A.click('#pickerGrid .source');
-  await A.waitForFunction(() => !!window.__duocall.local.screen, null, { timeout: 10000 });
+  await A.waitForFunction(() => !!window.__chumcall.local.screen, null, { timeout: 10000 });
   await A.waitForTimeout(8000); // let the bitrate ramp up
   await measure(A, '1:1 sharing screen 1080p60');
   const C = await guest('Vanya');

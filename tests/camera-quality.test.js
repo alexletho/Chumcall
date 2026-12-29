@@ -12,7 +12,7 @@ L.run(async () => {
   await A.click('#btnCam');
   await A.waitForTimeout(6000);
   const stats = await B.evaluate(async () => {
-    const p = [...window.__duocall.peers.values()][0];
+    const p = [...window.__chumcall.peers.values()][0];
     const all = await p.pc.getStats();
     const codecs = new Map(); all.forEach((r) => { if (r.type === 'codec') codecs.set(r.id, r); });
     let cam = null; (await p.transceiver(1).receiver.getStats()).forEach((r) => { if (r.type === 'inbound-rtp') cam = r; });
@@ -21,7 +21,7 @@ L.run(async () => {
   });
   await A.waitForTimeout(2000);
   const later = await B.evaluate(async () => {
-    const p = [...window.__duocall.peers.values()][0];
+    const p = [...window.__chumcall.peers.values()][0];
     let cam = null; (await p.transceiver(1).receiver.getStats()).forEach((r) => { if (r.type === 'inbound-rtp') cam = r; });
     return { bytes: cam?.bytesReceived, t: cam?.timestamp };
   });
@@ -29,7 +29,7 @@ L.run(async () => {
   L.check('friend receives the camera at 1080p', stats.h === 1080, `${stats.w}×${stats.h} @ ${Math.round(stats.fps)} fps, ${mbps} Mb/s`);
   // the test camera is a simple moving drawing (needs little); check the budget the encoder gets
   const enc = await A.evaluate(async () => {
-    const p = [...window.__duocall.peers.values()][0];
+    const p = [...window.__chumcall.peers.values()][0];
     const s = p.transceiver(1).sender;
     let o = null; (await s.getStats()).forEach((r) => { if (r.type === 'outbound-rtp') o = r; });
     return { max: s.getParameters().encodings[0].maxBitrate, target: o?.targetBitrate };
@@ -38,7 +38,7 @@ L.run(async () => {
   L.check('the encoder actually gets more than the old cap', enc.target > 1600000, `${(enc.target / 1e6).toFixed(1)} Mb/s`);
   L.check('H.264 Main or High profile (not Baseline)', /video\/H264/i.test(stats.mime) && /profile-level-id=(4d|64)/i.test(stats.fmtp), stats.fmtp);
   const voice = await A.evaluate(async () => {
-    const p = [...window.__duocall.peers.values()][0];
+    const p = [...window.__chumcall.peers.values()][0];
     let o = null; (await p.transceiver(0).sender.getStats()).forEach((r) => { if (r.type === 'outbound-rtp') o = r; });
     return { target: o?.targetBitrate, sdp: /a=fmtp:\d+ [^\r\n]*maxaveragebitrate=64000/.test(p.pc.localDescription.sdp) };
   });

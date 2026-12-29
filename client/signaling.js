@@ -1,4 +1,4 @@
-// DuoCall signaling server: rooms of up to MAX_PEERS people, relays WebRTC signaling.
+// Chumcall signaling server: rooms of up to MAX_PEERS people, relays WebRTC signaling.
 // Media never passes through here — every pair of participants connects directly (mesh).
 //
 // Protocol v3:
@@ -37,7 +37,7 @@ function createSignalingServer({ port, password = '', log = () => {}, host = '0.
   const rooms = new Map(); // room -> Map<id, ws>
   const server = http.createServer((_req, res) => {
     res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' });
-    res.end('DuoCall signaling\n');
+    res.end('Chumcall signaling\n');
   });
   const wss = new WebSocketServer({ server, maxPayload: 1024 * 1024 });
   const send = (ws, msg) => ws.readyState === ws.OPEN && ws.send(JSON.stringify(msg));

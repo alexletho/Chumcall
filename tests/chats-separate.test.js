@@ -20,10 +20,10 @@ const { check } = L;
     await p.fill('#username', p.name);
     await p.click('details summary'); await p.click('#btnJoinServer');
   };
-  const conn = (p, n) => p.waitForFunction((n) => [...window.__duocall.peers.values()].filter((x) => x.clientId && x.fdc?.readyState === 'open').length === n, n, { timeout: 20000 }).catch(async (e) => { console.log(p.name, await p.evaluate(() => JSON.stringify([...window.__duocall.peers.values()].map((x) => [x.clientId, x.connected, x.dc?.readyState, x.fdc?.readyState])) + " status=" + document.getElementById("status").textContent + " err=" + document.getElementById("joinError").textContent)); throw e; });
+  const conn = (p, n) => p.waitForFunction((n) => [...window.__chumcall.peers.values()].filter((x) => x.clientId && x.fdc?.readyState === 'open').length === n, n, { timeout: 20000 }).catch(async (e) => { console.log(p.name, await p.evaluate(() => JSON.stringify([...window.__chumcall.peers.values()].map((x) => [x.clientId, x.connected, x.dc?.readyState, x.fdc?.readyState])) + " status=" + document.getElementById("status").textContent + " err=" + document.getElementById("joinError").textContent)); throw e; });
   const say = async (p, text) => { await p.fill('#chatInput', text); await p.press('#chatInput', 'Enter'); await p.waitForTimeout(300); };
   const shown = (p) => p.$$eval('#chatList .msg .msg-body', (b) => b.map((x) => x.textContent));
-  const stored = (p) => p.evaluate(() => window.__duocall.chat.map((m) => m.x));
+  const stored = (p) => p.evaluate(() => window.__chumcall.chat.map((m) => m.x));
   const leave = async (...ps) => { for (const p of ps) { await p.click('#btnLeave'); } await ps[0].waitForTimeout(300); };
   const openChat = async (p) => { if (await p.isHidden('#chat')) await p.click('#btnChat'); };
 
@@ -77,15 +77,15 @@ const { check } = L;
   await say(C, 'hello all'); await A.waitForTimeout(300);
   check('group message reaches A and B', (await shown(A)).includes('hello all') && (await shown(B)).includes('hello all'));
   // reaction on a group message
-  const gid = await A.evaluate(() => window.__duocall.chat.find((m) => m.x === 'hello all').id);
+  const gid = await A.evaluate(() => window.__chumcall.chat.find((m) => m.x === 'hello all').id);
   await A.hover(`.msg[data-id="${gid}"]`); await A.click(`.msg[data-id="${gid}"] .msg-tool[title="React"]`); await A.click('#reactPicker button:nth-child(1)');
   await C.waitForTimeout(400);
   check('reaction reaches C', (await C.$$eval(`.msg[data-id="${gid}"] .react-chip`, (c) => c.map((x) => x.textContent))).join() === '👍 1');
   // C asks for a file id that belongs to A+B: must be refused
-  const abId = await A.evaluate(() => window.__duocall.chat.find((m) => m.x === 'hi Borya').id);
+  const abId = await A.evaluate(() => window.__chumcall.chat.find((m) => m.x === 'hi Borya').id);
   const leaked = await C.evaluate((id) => new Promise((res) => {
     let got = false;
-    for (const p of window.__duocall.peers.values()) {
+    for (const p of window.__chumcall.peers.values()) {
       const old = p.fdc.onmessage;
       p.fdc.onmessage = (e) => { if (typeof e.data === 'string' && e.data.includes(id)) got = true; old(e); };
       p.fdc.send(JSON.stringify({ type: 'file-req', id }));
@@ -101,7 +101,7 @@ const { check } = L;
 
   // 6. legacy migration (pre-1.0.1 history without conversations)
   const res = await A.evaluate(() => {
-    const me = window.__duocall.clientId;
+    const me = window.__chumcall.clientId;
     const list = [
       { id: '1', a: 'bob', n: 'B', t: 1, x: 'b1' },
       { id: '2', a: me, n: 'A', t: 2, x: 'a-near-bob' },

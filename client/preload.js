@@ -1,6 +1,6 @@
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
-contextBridge.exposeInMainWorld('duocall', {
+contextBridge.exposeInMainWorld('chumcall', {
   platform: process.platform,
   getSources: () => ipcRenderer.invoke('get-sources'),
   selectSource: (id, withAudio) => ipcRenderer.invoke('select-source', id, withAudio),

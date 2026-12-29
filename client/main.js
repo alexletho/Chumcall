@@ -9,7 +9,15 @@ const { PipeWireShare } = require('./pipewire-share');
 
 // App-level settings that must be known before Chromium starts (userData/config.json).
 // Tests run the app with their own data folder, so they never touch your real history.
-if (process.env.DUOCALL_USER_DATA) app.setPath('userData', path.resolve(process.env.DUOCALL_USER_DATA));
+if (process.env.CHUMCALL_USER_DATA) app.setPath('userData', path.resolve(process.env.CHUMCALL_USER_DATA));
+else {
+  // Before 1.2.0 the app was called DuoCall. Whoever used it keeps that data folder (chats, files,
+  // settings): saved file paths point into it, so it's used where it is instead of being moved.
+  const old = path.join(app.getPath('appData'), 'DuoCall');
+  // (Electron creates the new folder by itself, so look for our own files in it.)
+  const used = (dir) => ['store', 'config.json', 'chat-log.jsonl', 'chat-history.json'].some((f) => fs.existsSync(path.join(dir, f)));
+  if (!used(app.getPath('userData')) && used(old)) app.setPath('userData', old);
+}
 const configFile = path.join(app.getPath('userData'), 'config.json');
 function readConfig() {
   try { return JSON.parse(fs.readFileSync(configFile, 'utf8')); } catch { return {}; }
@@ -63,7 +71,7 @@ function createWindow() {
     minWidth: 720,
     minHeight: 480,
     backgroundColor: '#111214',
-    title: 'DuoCall',
+    title: 'Chumcall',
     icon: path.join(__dirname, 'build', 'icon.png'), // Linux taskbar / AppImage window icon
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -137,10 +145,10 @@ app.on('before-quit', (e) => {
   Promise.all([stopHosting(), stopPwShare()]).finally(() => app.quit());
 });
 
-// ---------------------------------------------------------------- Linux: share sound without DuoCall
+// ---------------------------------------------------------------- Linux: share sound without Chumcall
 let pwShare = null;
 
-// DuoCall's own playback comes from Chromium's audio-service process: match any of our pids.
+// Chumcall's own playback comes from Chromium's audio-service process: match any of our pids.
 function isOwnStream(props) {
   const pids = new Set(app.getAppMetrics().map((m) => String(m.pid)));
   pids.add(String(process.pid));
@@ -248,7 +256,7 @@ ipcMain.handle('get-sources', async () => {
   });
   const [screens, windows] = await Promise.all([get('screen'), get('window')]);
   const seen = new Set();
-  if (win) seen.add(win.getMediaSourceId()); // don't offer to share DuoCall itself
+  if (win) seen.add(win.getMediaSourceId()); // don't offer to share Chumcall itself
   const sources = [...screens, ...windows].filter((s) => !seen.has(s.id) && seen.add(s.id));
   sourceCache = new Map(sources.map((s) => [s.id, s]));
   return sources.map((s) => ({
@@ -303,7 +311,7 @@ ipcMain.handle('config-set', (_e, patch) => {
 ipcMain.handle('set-unread', (_e, n) => {
   n = Math.max(0, Math.min(999, Number(n) || 0));
   try { app.setBadgeCount(n); } catch {}
-  if (win && !win.isDestroyed()) win.setTitle(n ? `(${n}) DuoCall` : 'DuoCall');
+  if (win && !win.isDestroyed()) win.setTitle(n ? `(${n}) Chumcall` : 'Chumcall');
 });
 ipcMain.handle('focus-window', () => { if (win && !win.isDestroyed()) { win.show(); win.focus(); } });
 
@@ -348,7 +356,7 @@ ipcMain.handle('att-register', (_e, file) => {
 // macOS: mark received files as downloaded, so Gatekeeper checks them when opened (like browsers do).
 function quarantine(file) {
   if (process.platform !== 'darwin') return;
-  const value = `0081;${Math.floor(Date.now() / 1000).toString(16)};DuoCall;`;
+  const value = `0081;${Math.floor(Date.now() / 1000).toString(16)};Chumcall;`;
   require('child_process').execFile('xattr', ['-w', 'com.apple.quarantine', value, file], () => {});
 }
 
@@ -431,7 +439,7 @@ ipcMain.handle('att-delete', (_e, id) => {
 });
 // ---------------------------------------------------------------- global push to talk
 // Only while in a call and only when switched on: a helper process (ptt-hook.js) watches the
-// push-to-talk key in every app. When DuoCall itself is in front, the page handles the key
+// push-to-talk key in every app. When Chumcall itself is in front, the page handles the key
 // (so typing a space in the chat doesn't open the mic).
 let ptt = null; // { proc, down }
 function stopGlobalPtt() {
@@ -449,7 +457,7 @@ ipcMain.handle('ptt-global', async (_e, code) => {
   }
   if (process.platform === 'linux' && !process.env.DISPLAY) return { ok: false, reason: 'no-x11' };
   if (!ptt) {
-    const proc = utilityProcess.fork(path.join(__dirname, 'ptt-hook.js'), [], { serviceName: 'DuoCall push to talk' });
+    const proc = utilityProcess.fork(path.join(__dirname, 'ptt-hook.js'), [], { serviceName: 'Chumcall push to talk' });
     const p = { proc, down: false };
     ptt = p;
     const ready = await new Promise((resolve) => {
@@ -468,7 +476,7 @@ ipcMain.handle('ptt-global', async (_e, code) => {
   return { ok: true, wayland: process.env.XDG_SESSION_TYPE === 'wayland' };
 });
 
-// Connection details (I): CPU and memory of every DuoCall process. CPU is "% of one core since the
+// Connection details (I): CPU and memory of every Chumcall process. CPU is "% of one core since the
 // last call" (like Activity Monitor), memory is the working set.
 ipcMain.handle('app-metrics', () => {
   let cpu = 0, mem = 0, fair = 0, fairOk = process.platform === 'linux';

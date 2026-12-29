@@ -1,5 +1,5 @@
 'use strict';
-// DuoCall chat: persistent history synced between participants, reactions, avatars and
+// Chumcall chat: persistent history synced between participants, reactions, avatars and
 // file attachments (up to 200 MB) — everything goes peer-to-peer over two DataChannels per
 // connection: "chat" (JSON messages) and "files" (file transfers, so a big file never blocks
 // the chat). Loaded after renderer.js and shares its globals (st, $, el, toast, …).
@@ -134,7 +134,7 @@ function migrateLegacy(list) {
 // In the app the history is a file (see main.js); in a plain browser — localStorage.
 async function loadChat() {
   let list = null;
-  if (window.duocall?.chatLoad) list = await window.duocall.chatLoad().catch(() => null);
+  if (window.chumcall?.chatLoad) list = await window.chumcall.chatLoad().catch(() => null);
   if (!Array.isArray(list)) { try { list = JSON.parse(localStorage.getItem(CHAT_KEY)) || []; } catch { list = []; } }
   st.chat = Array.isArray(list) ? list.filter(validMsg).map(cleanMsg).sort((x, y) => x.t - y.t) : [];
   migrateLegacy(st.chat);
@@ -161,12 +161,12 @@ function writeChat() {
   }
   const changed = [...dirty].map((id) => st.byId.get(id)).filter(Boolean);
   dirty.clear();
-  const full = fullSave || !window.duocall?.chatAppend;
+  const full = fullSave || !window.chumcall?.chatAppend;
   fullSave = false;
   const fail = (e) => console.warn('chat save failed', e);
-  if (window.duocall?.chatSave) {
-    if (full) window.duocall.chatSave(st.chat).catch(fail);
-    else if (changed.length) window.duocall.chatAppend(changed).catch(fail);
+  if (window.chumcall?.chatSave) {
+    if (full) window.chumcall.chatSave(st.chat).catch(fail);
+    else if (changed.length) window.chumcall.chatAppend(changed).catch(fail);
   } else {
     try { localStorage.setItem(CHAT_KEY, JSON.stringify(st.chat)); } catch (e) { fail(e); }
   }
@@ -252,9 +252,9 @@ function tombstone(m, d) {
   st.showOrig.delete(m.id);
 }
 
-// Our copy of a deleted message's file (only copies DuoCall stored — never the original you picked).
+// Our copy of a deleted message's file (only copies Chumcall stored — never the original you picked).
 function dropLocalFile(id) {
-  window.duocall?.attDelete?.(id).catch(() => {});
+  window.chumcall?.attDelete?.(id).catch(() => {});
   st.files.delete(id);
   if (st.fileIndex[id]) { delete st.fileIndex[id]; saveJSON(FILES_KEY, st.fileIndex); }
   for (const p of st.peers.values()) p.skip?.add(id); // stop sending it
@@ -341,7 +341,7 @@ function onChatMessage(p, m) {
     case 'chat': {
       const msg = m.msg;
       if (!msg || !p.clientId || msg.a !== p.clientId) return;
-      // DuoCall 1.0.0 doesn't tag messages: they belong to the conversation we're in now
+      // Chumcall 1.0.0 doesn't tag messages: they belong to the conversation we're in now
       if (msg.g == null) msg.g = currentGroup();
       if (!groupHas(msg, st.clientId) || !groupHas(msg, p.clientId)) return;
       // a live attachment: its content follows on the files channel
@@ -479,7 +479,7 @@ function checkVersion(p, ver) {
   const mine = st.appVersion;
   if (!mine || mine === 'web' || ver === 'web' || ver === mine) { p.verWarn = null; return; }
   const name = st.profiles[p.clientId]?.n || 'Your friend';
-  p.verWarn = ver ? `${name} has DuoCall ${ver}, you have ${mine}` : `${name} has an older DuoCall (before 1.1)`;
+  p.verWarn = ver ? `${name} has Chumcall ${ver}, you have ${mine}` : `${name} has an older Chumcall (before 1.1)`;
   const key = `${p.clientId}|${ver}`;
   if (!(st.verWarned ||= new Set()).has(key)) { // once per friend, not on every reconnect
     st.verWarned.add(key);
@@ -586,8 +586,8 @@ async function localFile(id) {
   const f = st.files.get(id);
   if (f?.blob) return { blob: f.blob, size: f.blob.size };
   const path = f?.path || st.fileIndex[id];
-  if (path && window.duocall?.attInfo) {
-    const info = await window.duocall.attInfo(path);
+  if (path && window.chumcall?.attInfo) {
+    const info = await window.chumcall.attInfo(path);
     if (info.exists) return { path, size: info.size };
   }
   return null;
@@ -595,7 +595,7 @@ async function localFile(id) {
 
 async function readBlock(src, offset, length) {
   if (src.blob) return src.blob.slice(offset, offset + length).arrayBuffer();
-  const u8 = await window.duocall.attRead(src.path, offset, length);
+  const u8 = await window.chumcall.attRead(src.path, offset, length);
   return u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength);
 }
 
@@ -619,10 +619,10 @@ async function attachFiles(fileList) {
     if (file.size === 0) continue;
     const id = uuid();
     const name = file.name || `pasted-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.png`;
-    let path = (await window.duocall?.registerFile?.(file)) || null;
-    if (window.duocall && !path) {
+    let path = (await window.chumcall?.registerFile?.(file)) || null;
+    if (window.chumcall && !path) {
       // pasted image / dragged from a browser: keep a copy so it can be re-sent later
-      try { path = await window.duocall.attSave(id, name, new Uint8Array(await file.arrayBuffer())); } catch {}
+      try { path = await window.chumcall.attSave(id, name, new Uint8Array(await file.arrayBuffer())); } catch {}
     }
     st.files.set(id, { state: 'done', path, blob: path ? null : file, size: file.size, mine: true });
     indexFile(id, path);
@@ -650,8 +650,8 @@ function filesLimitBytes() {
   return mb * 1024 * 1024;
 }
 async function enforceFilesLimit(keepId) {
-  if (!window.duocall?.attEnforce) return;
-  const removed = await window.duocall.attEnforce(filesLimitBytes(), keepId || null).catch(() => []);
+  if (!window.chumcall?.attEnforce) return;
+  const removed = await window.chumcall.attEnforce(filesLimitBytes(), keepId || null).catch(() => []);
   if (!removed.length) return;
   for (const id of removed) {
     st.files.delete(id);
@@ -759,7 +759,7 @@ async function onFileControl(p, m) {
       const rx = { id, size, got: 0, t0: performance.now(), parts: [], pending: 0, chain: Promise.resolve(), path: null };
       p.rx = rx;
       st.files.set(id, { state: 'receiving', size, done: 0 });
-      if (window.duocall?.attBegin) rx.chain = window.duocall.attBegin(id, name).then((path) => { rx.path = path; });
+      if (window.chumcall?.attBegin) rx.chain = window.chumcall.attBegin(id, name).then((path) => { rx.path = path; });
       throttleCard(id, true);
       break;
     }
@@ -769,10 +769,10 @@ async function onFileControl(p, m) {
       p.rx = null;
       if (rx.skipping) return;
       try {
-        if (window.duocall?.attBegin) {
+        if (window.chumcall?.attBegin) {
           flushRx(rx);
           await rx.chain;
-          const path = await window.duocall.attEnd(id);
+          const path = await window.chumcall.attEnd(id);
           st.files.set(id, { state: 'done', path, size: rx.got });
           indexFile(id, path);
           enforceFilesLimit(id);
@@ -782,7 +782,7 @@ async function onFileControl(p, m) {
         }
       } catch (e) {
         st.files.set(id, { state: 'failed', size: rx.size });
-        window.duocall?.attAbort(id);
+        window.chumcall?.attAbort(id);
       }
       throttleCard(id, true);
       break;
@@ -819,7 +819,7 @@ function onFileChunk(p, buf) {
   if (rx.got > ATT_MAX) { failReceive(p, 'too large'); return; }
   rx.parts.push(buf);
   rx.pending += buf.byteLength;
-  if (window.duocall?.attBegin && rx.pending >= READ_BLOCK) flushRx(rx);
+  if (window.chumcall?.attBegin && rx.pending >= READ_BLOCK) flushRx(rx);
   const f = st.files.get(rx.id);
   if (f) { f.done = rx.got; f.rate = rx.got / ((performance.now() - rx.t0) / 1000); }
   throttleCard(rx.id);
@@ -834,14 +834,14 @@ function flushRx(rx) {
   for (const b of rx.parts) { data.set(new Uint8Array(b), o); o += b.byteLength; }
   rx.parts = [];
   rx.pending = 0;
-  rx.chain = rx.chain.then(() => window.duocall.attWrite(rx.id, data));
+  rx.chain = rx.chain.then(() => window.chumcall.attWrite(rx.id, data));
 }
 
 function failReceive(p, why) {
   const rx = p.rx;
   p.rx = null;
   if (!rx || rx.skipping) return;
-  window.duocall?.attAbort(rx.id);
+  window.chumcall?.attAbort(rx.id);
   st.files.set(rx.id, { state: 'failed', size: rx.size, why });
   throttleCard(rx.id, true);
 }
@@ -866,7 +866,7 @@ function requestFile(id) {
 async function openFile(id, reveal) {
   const src = await localFile(id);
   if (!src) return;
-  if (src.path) return reveal ? window.duocall.attShow(src.path) : window.duocall.attOpen(src.path);
+  if (src.path) return reveal ? window.chumcall.attShow(src.path) : window.chumcall.attOpen(src.path);
   const a = el('a');
   a.href = URL.createObjectURL(src.blob);
   a.download = st.byId.get(id)?.f?.name || 'file';
@@ -875,7 +875,7 @@ async function openFile(id, reveal) {
 }
 
 // ---------------------------------------------------------------- picture viewer
-// Click a picture → it opens big inside DuoCall. ← / → go through the pictures of this chat.
+// Click a picture → it opens big inside Chumcall. ← / → go through the pictures of this chat.
 const VIEW_MAX = 80 * 1024 * 1024; // bigger pictures: "Open in app"
 let viewing = null;                // { id, url }
 const viewable = (m) => !m.d && !!m.f?.thumb; // previews are only made for pictures
@@ -1065,7 +1065,7 @@ function updateFileCard(card, m) {
     });
   } else if (f.state === 'done') {
     btn('Open', () => openFile(m.id));
-    if (window.duocall) btn('Show in folder', () => openFile(m.id, true));
+    if (window.chumcall) btn('Show in folder', () => openFile(m.id, true));
   }
   meta.textContent = status;
   bar.classList.toggle('hidden', pct == null);
@@ -1333,7 +1333,7 @@ function notifyMessage(m) {
   if (!document.hasFocus() && 'Notification' in window) {
     try {
       const n = new Notification(who, { body: text.slice(0, 200), silent: true, icon: avatarFor(m.a) || 'logo.png' });
-      n.onclick = () => { window.duocall?.focusWindow(); toggleChat(true); };
+      n.onclick = () => { window.chumcall?.focusWindow(); toggleChat(true); };
     } catch {}
   }
   updateLayout();

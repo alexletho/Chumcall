@@ -19,15 +19,15 @@ L.run(async () => {
   await L.waitPeers(A, 1); await L.waitPeers(B, 1); await A.waitForTimeout(1500);
 
   L.check('start bitrate is in the descriptions', await A.evaluate(() =>
-    [...window.__duocall.peers.values()][0].pc.remoteDescription.sdp.includes('x-google-start-bitrate=')));
+    [...window.__chumcall.peers.values()][0].pc.remoteDescription.sdp.includes('x-google-start-bitrate=')));
   const height = () => B.evaluate(async () => {
     let r = null;
-    (await [...window.__duocall.peers.values()][0].transceiver(2).receiver.getStats()).forEach((x) => { if (x.type === 'inbound-rtp') r = x; });
+    (await [...window.__chumcall.peers.values()][0].transceiver(2).receiver.getStats()).forEach((x) => { if (x.type === 'inbound-rtp') r = x; });
     return r?.frameHeight || 0;
   });
   await A.click('#btnShare'); await A.waitForTimeout(300);
   if (await A.isVisible('#picker')) await A.click('#pickerGrid .source');
-  await A.waitForFunction(() => !!window.__duocall.local.screen, null, { timeout: 10000 });
+  await A.waitForFunction(() => !!window.__chumcall.local.screen, null, { timeout: 10000 });
   const t0 = Date.now();
   let h = 0;
   while (Date.now() - t0 < 6000 && h < 1080) { await A.waitForTimeout(250); h = await height(); }

@@ -1,6 +1,6 @@
-# DuoCall
+# Chumcall
 
-DuoCall is a small app for video calls and screen sharing among friends (**up to 3 people**): voice, camera, chat with
+Chumcall is a small app for video calls and screen sharing among friends (**up to 3 people**): voice, camera, chat with
 history, and screen or window sharing at **720p/1080p · 30/60 fps** **with sound**. It runs on macOS and Linux;
 calls go directly between the participants.
 Works on macOS and Linux (X11 and Wayland).
@@ -11,13 +11,13 @@ Works on macOS and Linux (X11 and Wayland).
 
 ## Install (no console)
 
-**Linux, Ubuntu / Debian / Mint:** double-click `duocall_0.1.0_amd64.deb`, then "Install".
-DuoCall appears in the app menu.
+**Linux, Ubuntu / Debian / Mint:** double-click `chumcall_1.2.0_amd64.deb`, then "Install".
+Chumcall appears in the app menu.
 
-**Linux, other distros:** `DuoCall-0.1.0.AppImage` → right-click → Properties → Permissions →
+**Linux, other distros:** `Chumcall-1.2.0.AppImage` → right-click → Properties → Permissions →
 "Allow executing file as program" → double-click.
 
-**macOS:** unzip the zip (`AppleSilicon` for M1/M2/M3/M4, `Intel` for older Macs) and drag DuoCall
+**macOS:** unzip the zip (`AppleSilicon` for M1/M2/M3/M4, `Intel` for older Macs) and drag Chumcall
 into "Applications". On first launch macOS says it can't verify the developer:
 - macOS 15+: click "Done" → System Settings → Privacy & Security → at the bottom "Open Anyway";
 - macOS 14 and earlier: right-click the app → "Open" → "Open".
@@ -59,14 +59,14 @@ Builds:
 ```bash
 cd client
 npm run dist:linux                                         # .deb + .AppImage
-npm run dist:mac                                           # on a Mac: .zip with DuoCall.app
+npm run dist:mac                                           # on a Mac: .zip with Chumcall.app
 RCODESIGN=/path/rcodesign scripts/build-mac-from-linux.sh  # Mac version from Linux (ad-hoc signature)
 ```
 
-DuoCall is for macOS and Linux only.
+Chumcall is for macOS and Linux only.
 
 A standalone signaling server (if you want a permanent one on a VPS; `server/signaling.js` is a copy of `client/signaling.js`):
-`cd server && npm install && npm start`. Set the environment variables `PORT` (default 8080) and `DUOCALL_PASSWORD` —
+`cd server && npm install && npm start`. Set the environment variables `PORT` (default 8080) and `CHUMCALL_PASSWORD` —
 choose your own long random value and keep it out of the repository; it is checked by HMAC and also serves as the
 encryption key for messages between participants. Then open the browser version (`client/src/index.html` served over
 http) and use "Connect to a server" (the app itself only starts rooms and joins them by invite code).
@@ -101,14 +101,14 @@ along with the picture: games, video, music. It goes out in stereo at ~160 kbit/
 volume slider for it (the speaker button).
 
 - **macOS 14.2+:** on the first share with sound, macOS asks for "System Audio Recording" permission. Older macOS shares without sound.
-- **Linux + PipeWire** (Mint 22, Ubuntu 22.10+, Fedora): the app creates a virtual source `DuoCall-share` and plugs **every app except
-  DuoCall** into it (pw-link). Games and video keep playing as usual, and the call simply never gets into the shared sound, like on macOS.
+- **Linux + PipeWire** (Mint 22, Ubuntu 22.10+, Fedora): the app creates a virtual source `Chumcall-share` and plugs **every app except
+  Chumcall** into it (pw-link). Games and video keep playing as usual, and the call simply never gets into the shared sound, like on macOS.
   The source disappears when the share stops.
 - **Linux + PulseAudio** (Mint 21 and older): system sound is taken in full and the call is subtracted from it (see below).
 
 **How the call gets cut out of the shared sound (macOS without exclusion / PulseAudio).** System sound also contains the call itself (your friends' voices), so they would
 hear themselves. A browser echo canceller can't be used here: it's built for voice and strips out music and video sound
-(that was the bug in 0.3: the video's sound vanished and only bits of voice got through). Instead, DuoCall:
+(that was the bug in 0.3: the video's sound vanished and only bits of voice got through). Instead, Chumcall:
 1. plays friends' voices through its own audio graph, so it knows exactly what reached the speakers;
 2. finds the delay between "played" and "captured" (GCC-PHAT);
 3. builds the path model by least squares over a ~3 s window and subtracts only the call;
@@ -164,7 +164,7 @@ move to the side. Click again to put it back.
   H.264 is compressed by the GPU (VideoToolbox); on Linux by OpenH264, which in our measurement needs about half the CPU of VP8
   (screen 1080p60 with moving content: 13% vs 24% of a core for the encoder, 31% vs 42% for the whole app).
 - **Echo remover turns itself off** if after ~20 s of conversation the call never showed up in the system sound (the system already
-  excludes DuoCall, typical on macOS) — no point burning CPU.
+  excludes Chumcall, typical on macOS) — no point burning CPU.
 - **PipeWire**: links new sound sources on the `pactl subscribe` event instead of constantly polling `pw-dump`.
 - Spellcheck in Chromium is off (it downloaded dictionaries and held them in memory); the chat keeps only the latest messages in the window.
 - **Only English Chromium language files** are packed (the other 54 took ~47 MB on disk).
@@ -173,7 +173,7 @@ move to the side. Click again to put it back.
   can encode: High on a Mac (hardware), Main on Linux — sharper than Baseline at the same bitrate. While a screen
   is shared too, the screen keeps priority on a slow connection.
 - **Screen sharing starts sharp.** WebRTC normally starts a call guessing ~0.3 Mbit/s and needs 10–20 s to climb, so a
-  first share began at 270p. DuoCall starts the guess at 5 Mbit/s: the first share is 1080p within a second. On a slower
+  first share began at 270p. Chumcall starts the guess at 5 Mbit/s: the first share is 1080p within a second. On a slower
   connection it drops to what fits within 1–2 s (measured with a 2 Mbit/s limit: no voice lost).
 - **Starting and stopping a share doesn't pile up memory.** The echo remover (computer sound while sharing) used to build a
   new audio engine each time, and Chromium never fully frees those: ~0.7 MB more per share. Now one engine is kept (paused
@@ -198,12 +198,15 @@ cd dist && sha256sum *.zip *.deb *.AppImage > SHA256SUMS.txt
 ```
 
 Moving to a new major branch (44, 45…) is better done with checks: screen and sound capture, PipeWire, noise suppression.
-The Mac signing key `client/build/signing/duocall-signing.key` isn't stored in git: keep it, or macOS will ask for permissions again
+The Mac signing key `client/build/signing/chumcall-signing.key` isn't stored in git: keep it, or macOS will ask for permissions again
 after an update signed with a different key.
 
 ## Changelog
 
-**1.1.4** — a call goes on when only the connection to the room breaks (for example with a VPN); otherwise DuoCall gets back in
+**1.2.0** — new name: Chumcall (it was called DuoCall before). Your chats, files and settings are kept, and calls with friends
+who still have 1.1.4 work. All license texts are now in every download (PFFFT, and Chromium's list in the Mac app).
+
+**1.1.4** — a call goes on when only the connection to the room breaks (for example with a VPN); otherwise Chumcall gets back in
 after a second. It no longer says a friend's app crashed when it can't know that.
 **1.1.3** — video calls at full quality: camera 1080p up to 4 Mbit/s, H.264 High/Main profile, voice at 64 kbit/s.
 **1.1.2** — simpler start screen: just your name, "Start a room" and the invite code. The Advanced section (TURN server,
@@ -236,15 +239,15 @@ Up to three people can be in a room; a fourth gets "the room is full". Everyone 
   stays connected and keeps talking and chatting (the status says "room closed to new people"). Anyone still there who uses
   the app gets an **"Open room again"** button: it opens a new room on their computer, copies its invite code, and the others
   in the call move over by themselves (a second or two of silence). Send the new code to whoever left.
-- **Your connection drops** (Wi-Fi blinks, laptop sleeps): a bar says "Connection lost" and DuoCall tries to get back in
+- **Your connection drops** (Wi-Fi blinks, laptop sleeps): a bar says "Connection lost" and Chumcall tries to get back in
   after a second, then every minute, 3 times, then stops. **"Retry now"** tries at once, also after the 3 tries. Your mic, camera and sharing stay on.
 - **Only the connection to the room breaks** (a VPN or router can do that): the call goes on directly, because sound and picture
-  never pass through the room. Both of you need a version with this feature; otherwise DuoCall gets back in by itself after a second.
+  never pass through the room. Both of you need a version with this feature; otherwise Chumcall gets back in by itself after a second.
 - **The host's app crashes** (or the host loses their connection) without saying goodbye: with three people, the two others
-  stay connected, see "Anya's DuoCall closed unexpectedly" and get "Open room again". One-to-one, DuoCall can't tell a crash from
+  stay connected, see "Anya's Chumcall closed unexpectedly" and get "Open room again". One-to-one, Chumcall can't tell a crash from
   a broken connection, so it says "Lost the connection to Anya", tries at once, then 3 more times, and then says to ask for a
   new invite code.
-- **Different versions:** when a friend runs another DuoCall version you get a notice and a ⚠️ on their tile — update both.
+- **Different versions:** when a friend runs another Chumcall version you get a notice and a ⚠️ on their tile — update both.
 - Sounds: a chime when you start a room, when someone joins and when someone leaves; a soft pop when you send a message and a
   chime when one arrives. Both kinds can be switched off in Settings (⚙).
 
@@ -253,18 +256,18 @@ Up to three people can be in a room; a fourth gets "the room is full". Everyone 
 The gear button (top right, on the start screen and in a call):
 - **Devices** — microphone, speakers or headphones, camera ("System default" follows the system setting). A level bar shows
   whether the chosen microphone hears you, "Play" sends a test sound to the chosen speakers. Changes apply right away, also
-  in a call. DuoCall remembers the device by name too, so it finds your headset again after you replug it.
+  in a call. Chumcall remembers the device by name too, so it finds your headset again after you replug it.
 - **Sounds** — join/leave chimes and message sounds, each on or off.
 - **Push to talk** — the mic stays off until you hold a key (Space by default; click the key button and press another key to
   change it). While it's on, M shows a hint instead of unmuting.
   **"Also in other apps"** makes the key work while you're in a game or any other window — only during calls.
-  macOS asks once for Accessibility permission (System Settings → Privacy & Security → Accessibility → DuoCall).
+  macOS asks once for Accessibility permission (System Settings → Privacy & Security → Accessibility → Chumcall).
   On Linux it needs X11 (Linux Mint's default); under Wayland it only sees keys while an X11 app is in front.
-  The key watcher runs as a separate small process, so a problem with it can't crash DuoCall.
+  The key watcher runs as a separate small process, so a problem with it can't crash Chumcall.
 - **Storage** — how much the received files may take (500 MB / 2 GB / 10 GB / no limit), how much they use now, and "Open folder".
 
 Each friend's volume is in the call itself: the 🔊 button has one slider per person (one in a 1:1 call, two with three
-people) plus one for a shared screen's sound. DuoCall remembers each friend's level.
+people) plus one for a shared screen's sound. Chumcall remembers each friend's level.
 
 There is no Advanced section any more (since 1.1.2): rooms are always started from the app and joined with the invite code.
 
@@ -296,7 +299,7 @@ but only from the chats you share. The chat shows the latest 150 messages; the r
 **Avatars.** Click the circle next to the name on the start screen and pick a picture (it gets cropped to a square and shrunk to
 ~15 KB). The avatar goes straight to the other participants and shows on their tile and next to your messages, including old ones.
 
-**Pictures.** Click a picture in the chat to see it big inside DuoCall; ← / → go through the pictures of this chat,
+**Pictures.** Click a picture in the chat to see it big inside Chumcall; ← / → go through the pictures of this chat,
 Esc or a click beside it closes. "Open in app" and "Show in folder" are at the top.
 
 **Replies.** Hover any message and click ↩. A bar above the input shows what you're answering (Esc or ✕ cancels).
@@ -314,8 +317,8 @@ Hovering a reaction shows who reacted.
 **Files up to 200 MB.** The paperclip button, dragging a file onto the window, or Ctrl/⌘+V (for example a screenshot).
 - Files go straight between participants over a separate channel, so a big file doesn't hold up messages.
 - Images get a preview; any file has "Open" and "Show in folder" buttons.
-- Received files are saved to the `attachments` folder in the app's data folder (on Mac `~/Library/Application Support/DuoCall`,
-  on Linux `~/.config/DuoCall`). Files you send are taken from where they lie, without copying.
+- Received files are saved to the `attachments` folder in the app's data folder (on Mac `~/Library/Application Support/Chumcall`,
+  on Linux `~/.config/Chumcall`; the folder is called `DuoCall` if you used the app before 1.2.0). Files you send are taken from where they lie, without copying.
 - If you weren't in the room when a file was sent, it arrives in the history with a "Download" button: the app asks for it from
   anyone from that chat who is currently online and has it.
 - **Size limit for received files:** Settings (⚙) → Storage: keep up to 500 MB / 2 GB (default) / 10 GB / no limit.
@@ -326,11 +329,11 @@ Hovering a reaction shows who reacted.
 ## Platform notes
 
 **macOS:** on the first screen share macOS asks for "Screen & System Audio Recording" permission. After granting it, **restart
-the app** (if permission is missing, the app shows a window with "Open System Settings" and "Restart DuoCall" buttons).
+the app** (if permission is missing, the app shows a window with "Open System Settings" and "Restart Chumcall" buttons).
 Starting with 0.4.0 the app is signed with a permanent self-signed certificate (`client/build/signing`; the private
 key is not stored in git), so macOS **remembers permissions across updates**. Before 0.4.0 every build was signed ad-hoc,
 and macOS treated it as a new app: in settings the switch looked on, but it belonged to the old copy. If that happens,
-select DuoCall in the list, remove it with "–", and grant permission again.
+select Chumcall in the list, remove it with "–", and grant permission again.
 
 **Linux, Wayland** (GNOME/KDE): capture goes through PipeWire, and a system picker for the screen or window opens instead of the app's own one.
 You need `pipewire` and `xdg-desktop-portal` plus the backend for your desktop (`-gnome` / `-kde` / `-wlr`).
@@ -346,7 +349,7 @@ npm start -- --ozone-platform-hint=auto
 
 Both of you are behind a strict NAT (often mobile internet or some ISPs): direct connections can't get through.
 Use Tailscale (free): install it on both computers, log in, and the invite code's Tailscale address will work.
-(DuoCall no longer has a TURN relay setting — since 1.1.2 there are no server settings to get wrong.)
+(Chumcall no longer has a TURN relay setting — since 1.1.2 there are no server settings to get wrong.)
 
 ## Not done yet (ideas for next steps)
 
@@ -363,7 +366,7 @@ See [tests/README.md](tests/README.md). App tests use a throw-away data folder, 
 
 ## Licenses
 
-DuoCall includes open-source components (Electron/Chromium, RNNoise, GTCRN, libuiohook, the Nunito font and others),
+Chumcall includes open-source components (Electron/Chromium, RNNoise, GTCRN, libuiohook, the Nunito font and others),
 each under its own license — see [client/licenses/THIRD_PARTY_NOTICES.md](client/licenses/THIRD_PARTY_NOTICES.md).
 The same folder ships inside the app (Settings → About → Open-source licenses). Product and company names mentioned in
 this README belong to their owners and are used only to describe compatibility.

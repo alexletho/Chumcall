@@ -18,10 +18,10 @@ L.run(async () => {
   const big = L.makeFile('big-30mb.bin', 30 * 1048576);
   const t0 = Date.now();
   await A.setInputFiles('#fileInput', [path.join(L.FIXTURES, 'photo.jpg'), big]);
-  await B.waitForFunction(() => [...window.__duocall.files.values()].filter((f) => f.state === 'done').length === 2, null, { timeout: 120000 });
+  await B.waitForFunction(() => [...window.__chumcall.files.values()].filter((f) => f.state === 'done').length === 2, null, { timeout: 120000 });
   L.check('B received a picture and a 30 MB file', true, `${((Date.now() - t0) / 1000).toFixed(1)} s`);
   const hash = (p) => p.evaluate(async () => {
-    const f = [...window.__duocall.files.values()].find((x) => x.size > 1e7);
+    const f = [...window.__chumcall.files.values()].find((x) => x.size > 1e7);
     const d = await crypto.subtle.digest('SHA-256', await f.blob.arrayBuffer());
     return [...new Uint8Array(d)].map((x) => x.toString(16).padStart(2, '0')).join('');
   });

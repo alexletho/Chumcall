@@ -26,7 +26,7 @@ L.run(async () => {
   const room = 'sg' + Date.now();
   await L.joinServer(B, room); await L.joinServer(C, room);
   L.check('the call connects', await L.waitPeers(B, 1).then(() => true, () => false));
-  const servers = await B.evaluate(() => [...window.__duocall.peers.values()][0].pc.getConfiguration().iceServers.flatMap((s) => [].concat(s.urls)));
+  const servers = await B.evaluate(() => [...window.__chumcall.peers.values()][0].pc.getConfiguration().iceServers.flatMap((s) => [].concat(s.urls)));
   L.check('only the direct-connection helper (STUN) is used', servers.every((u) => u.startsWith('stun:')), JSON.stringify(servers));
 
   L.step('browser version: invite code pasted into the server box');

@@ -1,13 +1,13 @@
 #!/bin/sh
-# Runs every DuoCall end-to-end test. Usage: tests/run-all.sh [name-filter]
+# Runs every Chumcall end-to-end test. Usage: tests/run-all.sh [name-filter]
 # Needs: Node 18+, `npm install` in client/, Playwright with Chromium (see tests/README.md).
 # On Linux without a screen it uses xvfb-run for the app tests.
 cd "$(dirname "$0")" || exit 1
 mkdir -p out
 PAGE_PORT=${PAGE_PORT:-18091}
 SIGNAL_PORT=${SIGNAL_PORT:-18090}
-export DUOCALL_PAGE="http://localhost:$PAGE_PORT/index.html"
-export DUOCALL_SIGNAL="localhost:$SIGNAL_PORT"
+export CHUMCALL_PAGE="http://localhost:$PAGE_PORT/index.html"
+export CHUMCALL_SIGNAL="localhost:$SIGNAL_PORT"
 
 node serve.js "$PAGE_PORT" > out/serve.log 2>&1 &
 SERVE=$!

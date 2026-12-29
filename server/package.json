@@ -1,8 +1,8 @@
 {
-  "name": "duocall-server",
+  "name": "chumcall-server",
   "version": "0.1.0",
   "private": true,
-  "description": "Signaling server for DuoCall (rooms of 2)",
+  "description": "Signaling server for Chumcall (rooms of 2)",
   "main": "server.js",
   "scripts": { "start": "node server.js" },
   "dependencies": { "ws": "8.18.0" }

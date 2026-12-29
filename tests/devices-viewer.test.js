@@ -28,19 +28,19 @@ L.run(async () => {
 
   await L.joinServer(A, room); await L.joinServer(B, room);
   await L.waitPeers(A, 1); await L.waitPeers(B, 1);
-  const micUsed = await A.evaluate(() => window.__duocall.local.mic.getAudioTracks()[0].label);
+  const micUsed = await A.evaluate(() => window.__chumcall.local.mic.getAudioTracks()[0].label);
   L.check('the call uses the chosen microphone (found by name after a restart)', micUsed === micPick, micUsed);
   await A.click('#btnCam'); await A.waitForTimeout(500);
-  L.check('camera uses the chosen camera', await A.evaluate(() => window.__duocall.local.cam.getVideoTracks()[0].label) === camPick);
+  L.check('camera uses the chosen camera', await A.evaluate(() => window.__chumcall.local.cam.getVideoTracks()[0].label) === camPick);
   // switch mic during the call → the friend keeps getting audio on the same sender
   await A.click('#btnSettingsCall'); await A.waitForTimeout(600);
   L.check('Settings shows the chosen mic selected', (await A.$eval('#micDevice', (s) => s.selectedOptions[0].textContent)) === micPick);
   const firstMic = await A.$$eval('#micDevice option', (o) => o[1].textContent);
   await A.selectOption('#micDevice', { label: firstMic }); await A.waitForTimeout(800);
-  L.check('switching the mic in a call', await A.evaluate((l) => window.__duocall.local.mic.getAudioTracks()[0].label === l, firstMic));
+  L.check('switching the mic in a call', await A.evaluate((l) => window.__chumcall.local.mic.getAudioTracks()[0].label === l, firstMic));
   L.check('…and it is sent to the friend', await A.evaluate(() => {
-    const p = [...window.__duocall.peers.values()][0];
-    return p.transceiver(0).sender.track === window.__duocall.micSend && window.__duocall.micSend.readyState === 'live';
+    const p = [...window.__chumcall.peers.values()][0];
+    return p.transceiver(0).sender.track === window.__chumcall.micSend && window.__chumcall.micSend.readyState === 'live';
   }));
   await A.click('#settingsClose');
   L.check('device choice saved (id + name)', await A.evaluate((l) => { const s = JSON.parse(localStorage.getItem('duocall')); return !!s.micId && s.deviceNames.mic === l; }, firstMic));
@@ -48,7 +48,7 @@ L.run(async () => {
   L.step('picture viewer');
   await L.openChat(A); await L.openChat(B);
   await A.setInputFiles('#fileInput', [path.join(L.FIXTURES, 'photo.jpg'), path.join(L.FIXTURES, 'me.png')]);
-  await B.waitForFunction(() => [...window.__duocall.files.values()].filter((f) => f.state === 'done').length === 2, null, { timeout: 30000 });
+  await B.waitForFunction(() => [...window.__chumcall.files.values()].filter((f) => f.state === 'done').length === 2, null, { timeout: 30000 });
   await B.waitForTimeout(300);
   await B.click('.file-card:has-text("photo.jpg") .file-thumb');
   await B.waitForFunction(() => document.getElementById('viewerImg').src.startsWith('blob:') && document.getElementById('viewerImg').complete, null, { timeout: 10000 });
@@ -60,7 +60,7 @@ L.run(async () => {
   L.check('→ goes to the next picture', (await B.textContent('#viewerName')) === 'me.png' && (await B.textContent('#viewerCount')) === '2 of 2');
   L.check('no "next" on the last one', await B.isHidden('#viewerNext'));
   await B.keyboard.press('KeyM'); await B.waitForTimeout(200);
-  L.check('call shortcuts are off while viewing (M did not mute)', await B.evaluate(() => window.__duocall.micOn === true));
+  L.check('call shortcuts are off while viewing (M did not mute)', await B.evaluate(() => window.__chumcall.micOn === true));
   await B.keyboard.press('Escape');
   L.check('Esc closes', await B.isHidden('#viewer'));
   await B.click('.file-card:has-text("me.png") .file-thumb'); await B.waitForTimeout(300);

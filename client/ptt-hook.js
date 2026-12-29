@@ -1,6 +1,6 @@
 // Global push-to-talk key watcher. Runs in its own utility process (see main.js): the native
 // hook (libuiohook) aborts the whole process when it can't reach an X display, and that must
-// never take DuoCall down with it.
+// never take Chumcall down with it.
 const { uIOhook, UiohookKey } = require('uiohook-napi');
 
 // KeyboardEvent.code (what the renderer stores) -> libuiohook key code

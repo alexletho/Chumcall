@@ -102,7 +102,7 @@ async function soap(gw, action, args = {}) {
 }
 
 // Returns { externalIp, close() } or throws.
-async function mapPort(port, description = 'DuoCall', locations) {
+async function mapPort(port, description = 'Chumcall', locations) {
   const gw = await findGateway(locations);
   if (!gw) throw new Error('no UPnP router found');
   const add = (lease) => soap(gw, 'AddPortMapping', {

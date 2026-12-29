@@ -5,7 +5,7 @@ const { chromium, _electron } = L;
 const { check } = L;
 const step = (s) => console.log('\n' + s);
 const UD = L.tmpDir('app');
-const launch = (env = {}) => L.launchElectron({ userData: env.DUOCALL_USER_DATA || UD, env });
+const launch = (env = {}) => L.launchElectron({ userData: env.CHUMCALL_USER_DATA || UD, env });
 
 (async () => {
   const app = await launch();
@@ -16,24 +16,24 @@ const launch = (env = {}) => L.launchElectron({ userData: env.DUOCALL_USER_DATA 
   for (const p of [A]) p.on('pageerror', (e) => console.log('A PAGEERROR', e));
   let info;
   const host = async () => {
-    await A.evaluate(() => { window.__duocall.soundLog = []; });
+    await A.evaluate(() => { window.__chumcall.soundLog = []; });
     await A.fill('#username', 'Anya'); await A.click('#btnHost'); await A.waitForSelector('#call:not(.hidden)');
-    await A.waitForFunction(() => window.__duocall.soundLog.length, null, { timeout: 5000 });
+    await A.waitForFunction(() => window.__chumcall.soundLog.length, null, { timeout: 5000 });
     await A.waitForTimeout(300);
-    info = await A.evaluate(() => window.__duocall.hosting);
+    info = await A.evaluate(() => window.__chumcall.hosting);
   };
   const join = async (p, name) => {
     await p.goto(`${L.PAGE}?server=127.0.0.1:${info.port}&room=${info.room}`);
     await p.fill('#username', name); await p.click('details summary'); await p.fill('#password', info.password);
-    await p.evaluate(() => { window.__duocall.soundLog = []; });
+    await p.evaluate(() => { window.__chumcall.soundLog = []; });
     await p.click('#btnJoinServer');
   };
-  const peers = (p) => p.evaluate(() => [...window.__duocall.peers.values()].filter((x) => x.clientId && x.dc?.readyState === 'open').map((x) => x.remote.name || '?').sort().join(','));
-  const waitPeers = (p, n) => p.waitForFunction((n) => [...window.__duocall.peers.values()].filter((x) => x.clientId && x.dc?.readyState === 'open').length === n && window.__duocall.peers.size === n, n, { timeout: 20000 });
+  const peers = (p) => p.evaluate(() => [...window.__chumcall.peers.values()].filter((x) => x.clientId && x.dc?.readyState === 'open').map((x) => x.remote.name || '?').sort().join(','));
+  const waitPeers = (p, n) => p.waitForFunction((n) => [...window.__chumcall.peers.values()].filter((x) => x.clientId && x.dc?.readyState === 'open').length === n && window.__chumcall.peers.size === n, n, { timeout: 20000 });
   const openChat = async (p) => { if (await p.isHidden('#chat')) await p.click('#btnChat'); };
   const say = async (p, t) => { await openChat(p); await p.fill('#chatInput', t); await p.press('#chatInput', 'Enter'); await p.waitForTimeout(400); };
   const shown = async (p) => { await openChat(p); return (await p.$$eval('#chatList .msg .msg-body', (b) => b.map((x) => x.textContent))).join(' | '); };
-  const sounds = (p) => p.evaluate(() => { const s = window.__duocall.soundLog.filter((k) => k !== 'message' && k !== 'send').join(','); window.__duocall.soundLog = []; return s; });
+  const sounds = (p) => p.evaluate(() => { const s = window.__chumcall.soundLog.filter((k) => k !== 'message' && k !== 'send').join(','); window.__chumcall.soundLog = []; return s; });
   const status = (p) => p.textContent('#status');
   const leave = async (p) => { await p.click('#btnLeave'); await p.waitForTimeout(900); };
 
@@ -55,7 +55,7 @@ const launch = (env = {}) => L.launchElectron({ userData: env.DUOCALL_USER_DATA 
   { const a = await sounds(A), b = await sounds(B); check('A and B hear "join"', a === 'join' && b === 'join', a + ' / ' + b); }
   check('C hears one "join" (not two)', (await sounds(C)) === 'join');
   check('C sees an empty, new 3-person chat', (await shown(C)) === '', await shown(C));
-  check('C received none of the A+B messages', (await C.evaluate(() => window.__duocall.chat.length)) === 0);
+  check('C received none of the A+B messages', (await C.evaluate(() => window.__chumcall.chat.length)) === 0);
   check('A and B switch to the new 3-person chat (empty)', (await shown(A)) === '' && (await shown(B)) === '', await shown(A));
   check('A gets a note about it', (await A.$$eval('.toast', (t) => t.map((x) => x.textContent).join())).includes('comes back'));
   check('header for C: with both', /Anya/.test(await C.textContent('#chatWith')) && /Borya/.test(await C.textContent('#chatWith')), await C.textContent('#chatWith'));
@@ -82,7 +82,7 @@ const launch = (env = {}) => L.launchElectron({ userData: env.DUOCALL_USER_DATA 
   step('7. B returns (3 people again)');
   await join(B, 'Borya'); await waitPeers(B, 2); await waitPeers(A, 2); await B.waitForTimeout(800);
   check('B sees the 3-person history, not the A+C one', (await shown(B)) === 'abc: hi all', await shown(B));
-  check('B never got "ac: just us"', !(await B.evaluate(() => window.__duocall.chat.some((m) => m.x.startsWith('ac:')))));
+  check('B never got "ac: just us"', !(await B.evaluate(() => window.__chumcall.chat.some((m) => m.x.startsWith('ac:')))));
 
   step('8. Host A leaves, B+C remain');
   await sounds(B); await sounds(C);
@@ -113,7 +113,7 @@ const launch = (env = {}) => L.launchElectron({ userData: env.DUOCALL_USER_DATA 
   await sounds(A);
   await join(C, 'Vanya'); await waitPeers(A, 2); await A.waitForTimeout(500);
   check('switch off → no chime', off && (await sounds(A)) === '');
-  check('setting saved', await A.evaluate(() => JSON.parse(window.duocall.storeGet('duocall')).sounds === false));
+  check('setting saved', await A.evaluate(() => JSON.parse(window.chumcall.storeGet('duocall')).sounds === false));
   await A.evaluate(() => { const c = document.getElementById('callSounds'); c.checked = true; c.dispatchEvent(new Event('change')); });
   await A.screenshot({ path: path.join(__dirname, 'out', 'cases-A.png') });
   await A.click('#btnSound'); await A.waitForTimeout(300);

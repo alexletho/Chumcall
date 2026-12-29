@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta http-equiv="Content-Security-Policy"
         content="default-src 'self'; connect-src 'self' ws: wss:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self' 'wasm-unsafe-eval'" />
-  <title>DuoCall</title>
+  <title>Chumcall</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -17,7 +17,7 @@
     <div class="join-wrap">
       <div class="brand">
         <img src="logo.png" class="logo" alt="" width="112" height="112" />
-        <h1>DuoCall</h1>
+        <h1>Chumcall</h1>
         <p class="tagline">Hang out, talk and share screens.<br />Just you and up to two friends.</p>
       </div>
 
@@ -185,7 +185,7 @@
         <div class="pop-title">Volume</div>
         <div id="friendVols" class="friend-vols"></div>
         <label class="slider-row friend-vol" id="screenVolumeWrap"><span class="vol-name">Shared screen</span><input id="screenVolume" type="range" min="0" max="1" step="0.05" value="1" /><span class="vol-pct" id="screenVolumePct">100%</span></label>
-        <p class="pop-hint">DuoCall remembers each friend's volume.</p>
+        <p class="pop-hint">Chumcall remembers each friend's volume.</p>
       </div>
     </footer>
   </section>
@@ -211,19 +211,19 @@
     <div class="modal-card narrow">
       <div class="modal-head"><h2>Allow screen recording</h2></div>
       <div class="modal-body">
-        <p>macOS hasn't given DuoCall permission to record the screen yet.</p>
+        <p>macOS hasn't given Chumcall permission to record the screen yet.</p>
         <ol>
           <li>Open <b>System Settings → Privacy &amp; Security → Screen &amp; System Audio Recording</b>.</li>
-          <li><b>If DuoCall is already in the list and switched on</b>, macOS remembers an older copy of the app.
+          <li><b>If Chumcall is already in the list and switched on</b>, macOS remembers an older copy of the app.
             Select it, remove it with <b>–</b>, then add it again with <b>+</b> (or just try sharing again).</li>
-          <li>Switch DuoCall on, then restart DuoCall.</li>
+          <li>Switch Chumcall on, then restart Chumcall.</li>
         </ol>
       </div>
       <div class="modal-foot">
         <button id="permCancel" class="btn ghost">Not now</button>
         <span class="spacer"></span>
         <button id="permOpen" class="btn">Open System Settings</button>
-        <button id="permRelaunch" class="btn primary">Restart DuoCall</button>
+        <button id="permRelaunch" class="btn primary">Restart Chumcall</button>
       </div>
     </div>
   </div>
@@ -273,11 +273,11 @@
             <button id="pttKey" class="btn small key-btn" title="Click, then press the key you want">Space</button>
           </div>
           <label class="switch-row" id="pttGlobalRow">
-            <span>Also in other apps<small>For games: the key works even when DuoCall is in the background.
+            <span>Also in other apps<small>For games: the key works even when Chumcall is in the background.
               macOS asks once for Accessibility permission.</small></span>
             <input id="pttGlobal" type="checkbox" class="switch" />
           </label>
-          <p id="pttHint" class="pop-hint">Works while the DuoCall window is in front.</p>
+          <p id="pttHint" class="pop-hint">Works while the Chumcall window is in front.</p>
         </section>
         <section class="set-sec">
           <h3>Storage</h3>
@@ -299,7 +299,7 @@
         <section class="set-sec">
           <h3>About</h3>
           <div class="set-row">
-            <span id="aboutVersion" class="set-muted">DuoCall</span>
+            <span id="aboutVersion" class="set-muted">Chumcall</span>
             <button id="btnLicenses" class="btn small">Open-source licenses</button>
           </div>
         </section>

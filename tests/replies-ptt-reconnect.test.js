@@ -20,10 +20,10 @@ const startServer = () => new Promise((res) => {
     await p.goto(`${L.PAGE}?server=localhost:${PORT}&room=${room}`);
     await p.fill('#username', p.name); await p.click('details summary'); await p.click('#btnJoinServer');
   };
-  const waitPeers = (p, n, t = 20000) => p.waitForFunction((n) => [...window.__duocall.peers.values()].filter((x) => x.clientId && x.dc?.readyState === 'open').length === n, n, { timeout: t });
+  const waitPeers = (p, n, t = 20000) => p.waitForFunction((n) => [...window.__chumcall.peers.values()].filter((x) => x.clientId && x.dc?.readyState === 'open').length === n, n, { timeout: t });
   const openChat = async (p) => { if (await p.isHidden('#chat')) await p.click('#btnChat'); };
   const say = async (p, t) => { await openChat(p); await p.fill('#chatInput', t); await p.press('#chatInput', 'Enter'); await p.waitForTimeout(400); };
-  const idOf = (p, x) => p.evaluate((x) => window.__duocall.chat.find((m) => m.x === x)?.id, x);
+  const idOf = (p, x) => p.evaluate((x) => window.__chumcall.chat.find((m) => m.x === x)?.id, x);
   await join(A); await join(B); await waitPeers(A, 1); await waitPeers(B, 1);
 
   console.log('replies');
@@ -37,11 +37,11 @@ const startServer = () => new Promise((res) => {
   const rid = await idOf(A, 'yes!');
   check('A sees the quote above the reply', (await A.textContent(`.msg[data-id="${rid}"] .msg-quote`)) === 'Youpizza tonight?', await A.textContent(`.msg[data-id="${rid}"] .msg-quote`));
   check('your own message is quoted as "You"', (await A.textContent(`.msg[data-id="${rid}"] .quote-name`)) === 'You');
-  await A.evaluate((id) => editMessage(window.__duocall.chat.find((m) => m.id === id), 'pizza tomorrow?'), id);
-  await A.evaluate((id) => rerenderMessage(window.__duocall.chat.find((m) => m.id === id)), id);
+  await A.evaluate((id) => editMessage(window.__chumcall.chat.find((m) => m.id === id), 'pizza tomorrow?'), id);
+  await A.evaluate((id) => rerenderMessage(window.__chumcall.chat.find((m) => m.id === id)), id);
   await B.waitForTimeout(400);
   check('quote follows an edit (both sides)', (await A.textContent(`.msg[data-id="${rid}"] .quote-text`)) === 'pizza tomorrow?' && (await B.textContent(`.msg[data-id="${rid}"] .quote-text`)) === 'pizza tomorrow?');
-  await A.evaluate((id) => { window.confirm = () => true; deleteMessage(window.__duocall.chat.find((m) => m.id === id)); }, id);
+  await A.evaluate((id) => { window.confirm = () => true; deleteMessage(window.__chumcall.chat.find((m) => m.id === id)); }, id);
   await B.waitForTimeout(400);
   check('quote shows "Message deleted" after delete', (await B.textContent(`.msg[data-id="${rid}"] .quote-text`)) === 'Message deleted');
   // Esc cancels a reply
@@ -54,7 +54,7 @@ const startServer = () => new Promise((res) => {
   const jt = await idOf(A, 'jump target');
   for (let i = 0; i < 25; i++) await say(A, 'more ' + i);
   await B.hover(`.msg[data-id="${jt}"]`).catch(() => {});
-  await B.evaluate((id) => startReply(window.__duocall.chat.find((m) => m.id === id)), jt);
+  await B.evaluate((id) => startReply(window.__chumcall.chat.find((m) => m.id === id)), jt);
   await B.fill('#chatInput', 'about that'); await B.press('#chatInput', 'Enter'); await B.waitForTimeout(300);
   const rid2 = await idOf(B, 'about that');
   await B.click(`.msg[data-id="${rid2}"] .msg-quote`); await B.waitForTimeout(700);
@@ -65,12 +65,12 @@ const startServer = () => new Promise((res) => {
   await A.click('#btnSound');
   check('volume menu lists Borya', (await A.textContent('#friendVols')).includes('Borya'));
   await A.$eval('#friendVols input', (i) => { i.value = '0.3'; i.dispatchEvent(new Event('input')); });
-  check('Borya plays at 30%', await A.evaluate(() => [...window.__duocall.peers.values()][0].dom.voice.volume === 0.3));
+  check('Borya plays at 30%', await A.evaluate(() => [...window.__chumcall.peers.values()][0].dom.voice.volume === 0.3));
   await A.click('#btnSound');
   check('remembered', await A.evaluate(() => Object.values(JSON.parse(localStorage.getItem('duocall-volumes'))).includes(0.3)));
 
   console.log('push to talk');
-  const micOf = (p) => p.evaluate(() => [...window.__duocall.peers.values()][0].remote.mic);
+  const micOf = (p) => p.evaluate(() => [...window.__chumcall.peers.values()][0].remote.mic);
   await A.click('#btnSettingsCall'); await A.click('label:has(#pttOn)'); await A.click('#settingsClose');
   await B.waitForTimeout(500);
   check('turning it on mutes the mic', (await micOf(B)) === false);
@@ -97,33 +97,33 @@ const startServer = () => new Promise((res) => {
 
   console.log('own server stops while both still connected');
   srv.kill(); await A.waitForTimeout(1500);
-  check('keep talking, banner says the server stopped', /room server stopped/.test(await A.textContent('#netText')) && await A.evaluate(() => !window.__duocall.net) && (await idOf(A, 'yes!')), await A.textContent('#netText'));
+  check('keep talking, banner says the server stopped', /room server stopped/.test(await A.textContent('#netText')) && await A.evaluate(() => !window.__chumcall.net) && (await idOf(A, 'yes!')), await A.textContent('#netText'));
   await say(B, 'still here'); await A.waitForTimeout(300);
   check('chat still works directly', !!(await idOf(A, 'still here')));
   await A.click('#btnLeave'); await B.click('#btnLeave');
   await startServer();
 
   console.log('reconnect (your network / server gone, nobody to talk to directly)');
-  await join(A); await waitPeers(A, 0).catch(() => {}); await A.waitForFunction(() => !!window.__duocall.ws);
-  await A.evaluate(() => { window.__duocall.retryEverySec = 3; });
+  await join(A); await waitPeers(A, 0).catch(() => {}); await A.waitForFunction(() => !!window.__chumcall.ws);
+  await A.evaluate(() => { window.__chumcall.retryEverySec = 3; });
   srv.kill(); await A.waitForTimeout(1500);
   check('banner: connection lost + Retry now', (await A.isVisible('#netBanner')) && /^Connection lost/.test(await A.textContent('#netText')) && (await A.isVisible('#btnRetry')), await A.textContent('#netText'));
   await A.screenshot({ path: path.join(__dirname, 'out', 'f-lost.png') });
-  await A.waitForFunction(() => !window.__duocall.net || window.__duocall.net.next == null, null, { timeout: 30000 });
-  check('stops after 3 failed tries', await A.evaluate(() => window.__duocall.net?.tries === 3 && /Couldn't reconnect after 3 tries/.test(document.getElementById('netText').textContent)), await A.textContent('#netText'));
+  await A.waitForFunction(() => !window.__chumcall.net || window.__chumcall.net.next == null, null, { timeout: 30000 });
+  check('stops after 3 failed tries', await A.evaluate(() => window.__chumcall.net?.tries === 3 && /Couldn't reconnect after 3 tries/.test(document.getElementById('netText').textContent)), await A.textContent('#netText'));
   await A.waitForTimeout(4000);
-  check('no more automatic tries', await A.evaluate(() => window.__duocall.net.tries === 3));
+  check('no more automatic tries', await A.evaluate(() => window.__chumcall.net.tries === 3));
   check('Retry now still offered', await A.isVisible('#btnRetry'));
   await startServer();
   await A.click('#btnRetry');
-  await A.waitForFunction(() => !!window.__duocall.ws && !window.__duocall.net, null, { timeout: 15000 });
+  await A.waitForFunction(() => !!window.__chumcall.ws && !window.__chumcall.net, null, { timeout: 15000 });
   check('Retry now → back in the room', await A.isHidden('#netBanner'), await A.textContent('#status'));
   await join(B); await waitPeers(A, 1); await waitPeers(B, 1);
   await say(B, 'back!');
-  check('friend joins, same chat as before', (await idOf(A, 'back!')) && (await A.evaluate(() => window.__duocall.chat.some((m) => m.x === 'yes!'))));
+  check('friend joins, same chat as before', (await idOf(A, 'back!')) && (await A.evaluate(() => window.__chumcall.chat.some((m) => m.x === 'yes!'))));
   await B.click('#btnLeave');
   srv.kill(); await A.waitForTimeout(1000); await startServer();
-  await A.waitForFunction(() => !!window.__duocall.ws && !window.__duocall.net, null, { timeout: 30000 });
+  await A.waitForFunction(() => !!window.__chumcall.ws && !window.__chumcall.net, null, { timeout: 30000 });
   check('automatic retry gets back in by itself', true);
 
   await browser.close(); srv.kill();

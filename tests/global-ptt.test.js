@@ -15,7 +15,7 @@ L.run(async () => {
   const B = await L.person(browser, 'Borya');
   await L.joinServer(B, info.room, { server: `127.0.0.1:${info.port}`, password: info.password });
   await L.waitPeers(A, 1); await L.waitPeers(B, 1);
-  const micAtB = () => B.evaluate(() => [...window.__duocall.peers.values()][0].remote.mic);
+  const micAtB = () => B.evaluate(() => [...window.__chumcall.peers.values()][0].remote.mic);
 
   L.step('switch on: push to talk + also in other apps');
   await A.click('#btnSettingsCall');
@@ -27,7 +27,7 @@ L.run(async () => {
   await B.waitForTimeout(400);
   L.check('mic off until the key is held', (await micAtB()) === false);
 
-  L.step('DuoCall hidden, Space pressed in "another app"');
+  L.step('Chumcall hidden, Space pressed in "another app"');
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].hide());
   await A.waitForTimeout(500);
   press('down'); await B.waitForTimeout(700);
@@ -42,7 +42,7 @@ L.run(async () => {
   await A.waitForTimeout(500);
   press('down'); await B.waitForTimeout(700); press('up');
   L.check('key in another app does nothing now', (await micAtB()) === false);
-  L.check('no key watcher left running', await app.evaluate(({ app }) => !app.getAppMetrics().some((m) => m.serviceName === 'DuoCall push to talk')));
+  L.check('no key watcher left running', await app.evaluate(({ app }) => !app.getAppMetrics().some((m) => m.serviceName === 'Chumcall push to talk')));
 
   await browser.close(); await app.close();
 });

@@ -1,4 +1,4 @@
-// Removes the call itself (other people's voices played by DuoCall) from the captured system
+// Removes the call itself (other people's voices played by Chumcall) from the captured system
 // audio, without touching anything else (games, video, music).
 //
 // System loopback contains a *digital* copy of what we play, only delayed and slightly filtered
@@ -18,7 +18,7 @@
 //     The gate opens within ~1 ms as soon as any other sound appears.
 // With no confident delay nothing is subtracted or gated.
 //
-// Input 0: captured system audio (stereo). Input 1: everything DuoCall plays (mixed).
+// Input 0: captured system audio (stereo). Input 1: everything Chumcall plays (mixed).
 // Output: stereo, with the call removed.
 
 const TAPS = 128;            // ±1.3 ms around the estimated delay
