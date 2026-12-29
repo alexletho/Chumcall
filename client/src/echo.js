@@ -60,7 +60,7 @@ class FFT {
 
 class EchoRemoverGraph {
   // onNoEcho: called once if, after ~20 s of conversation, the call was never found in the
-  // captured sound (e.g. the OS already excludes DuoCall) — the caller can then drop the graph.
+  // captured sound (e.g. the OS already excludes Chumcall) — the caller can then drop the graph.
   static async create(captureTrack, { enabled = true, onStat, onNoEcho, sinkId = '' } = {}) {
     const g = new EchoRemoverGraph();
     // Everything heavy is made once and reused by every share, paused in between: Chromium
@@ -126,7 +126,7 @@ class EchoRemoverGraph {
     this.node.port.postMessage({ enabled: !!on });
   }
 
-  // Everything DuoCall plays: [{ key, stream, volume }]. Diffed, so cheap to call often.
+  // Everything Chumcall plays: [{ key, stream, volume }]. Diffed, so cheap to call often.
   // While the remover runs, these streams are *played through this graph* (the <audio>
   // elements are muted by the caller): the reference is then exactly what reaches the
   // speakers, instead of a copy that drifts by fractions of a millisecond.

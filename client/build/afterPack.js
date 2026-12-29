@@ -24,12 +24,20 @@ elif userns_ok; then
   :                                          # user-namespace sandbox
 else
   SANDBOX="--no-sandbox"
-  echo "DuoCall: no usable Chromium sandbox here (AppImage + restricted user namespaces); running without it. Install the .deb to keep it." >&2
+  echo "Chumcall: no usable Chromium sandbox here (AppImage + restricted user namespaces); running without it. Install the .deb to keep it." >&2
 fi
 exec "$DIR/${bin}" --gtk-version=3 $SANDBOX "$@"
 `;
 
 exports.default = async (ctx) => {
+  if (ctx.electronPlatformName === 'darwin') {
+    // electron-builder drops Chromium's license list from Mac builds; it has to travel with the app.
+    // The list is the same file for every platform of an Electron version.
+    const app = path.join(ctx.appOutDir, `${ctx.packager.appInfo.productFilename}.app`);
+    fs.copyFileSync(path.join(__dirname, '../node_modules/electron/dist/LICENSES.chromium.html'),
+      path.join(app, 'Contents/Resources/licenses/LICENSES.chromium.html'));
+    return;
+  }
   if (ctx.electronPlatformName !== 'linux') return;
   const name = ctx.packager.executableName;
   const exe = path.join(ctx.appOutDir, name);

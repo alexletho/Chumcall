@@ -1,6 +1,6 @@
-// Shared helpers for DuoCall's end-to-end tests (see README.md in this folder).
+// Shared helpers for Chumcall's end-to-end tests (see README.md in this folder).
 // Browser tests load client/src as a plain web page; app tests launch Electron with a
-// throw-away data folder (DUOCALL_USER_DATA), so your real chat history is never touched.
+// throw-away data folder (CHUMCALL_USER_DATA), so your real chat history is never touched.
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -9,15 +9,15 @@ const { spawn } = require('child_process');
 const ROOT = path.resolve(__dirname, '..');
 const CLIENT = path.join(ROOT, 'client');
 const FIXTURES = path.join(__dirname, 'fixtures');
-const PAGE = process.env.DUOCALL_PAGE || 'http://localhost:8091/index.html';
-const SIGNAL = process.env.DUOCALL_SIGNAL || 'localhost:8090';
+const PAGE = process.env.CHUMCALL_PAGE || 'http://localhost:8091/index.html';
+const SIGNAL = process.env.CHUMCALL_SIGNAL || 'localhost:8090';
 
 // Playwright: the copy installed for the tests, else a global one.
 let pw;
 try { pw = require('playwright'); } catch { pw = require(require.resolve('playwright', { paths: [CLIENT, ROOT, '/usr/lib/node_modules'] })); }
 const { chromium, _electron } = pw;
 
-const tmpDir = (name) => fs.mkdtempSync(path.join(os.tmpdir(), `duocall-${name}-`));
+const tmpDir = (name) => fs.mkdtempSync(path.join(os.tmpdir(), `chumcall-${name}-`));
 
 // Direct connections only: a system proxy would otherwise get in the way of LAN addresses.
 function cleanEnv() {
@@ -41,12 +41,12 @@ async function person(browser, name, viewport = { width: 1280, height: 800 }) {
   return p;
 }
 
-// DUOCALL_EXE=<packaged binary> tests a built app (e.g. client/dist/linux-unpacked/duocall-bin)
+// CHUMCALL_EXE=<packaged binary> tests a built app (e.g. client/dist/linux-unpacked/chumcall-bin)
 // instead of the source folder.
 function electronPath() {
-  return process.env.DUOCALL_EXE || require(path.join(CLIENT, 'node_modules', 'electron'));
+  return process.env.CHUMCALL_EXE || require(path.join(CLIENT, 'node_modules', 'electron'));
 }
-const appDir = () => (process.env.DUOCALL_EXE ? [] : [CLIENT]);
+const appDir = () => (process.env.CHUMCALL_EXE ? [] : [CLIENT]);
 
 // The real app with its own data folder. Returns { app, win, userData }.
 // fakeMedia: fake camera / mic / screen (default). Off = the real screen is captured.
@@ -55,7 +55,7 @@ async function launchApp({ userData = tmpDir('app'), env = {}, args = [], fakeMe
   const app = await _electron.launch({
     executablePath: electronPath(),
     args: [...appDir(), ...extra, '--no-proxy-server', ...(fakeMedia ? MEDIA_FLAGS : MEDIA_FLAGS.slice(2)), ...args],
-    env: { ...cleanEnv(), DUOCALL_USER_DATA: userData, ...env },
+    env: { ...cleanEnv(), CHUMCALL_USER_DATA: userData, ...env },
   });
   const win = await app.firstWindow();
   win.on('pageerror', (e) => console.log(`[app] PAGEERROR ${e}`));
@@ -68,7 +68,7 @@ function launchElectron({ userData = tmpDir('app'), env = {}, args = [] } = {}) 
   return _electron.launch({
     executablePath: electronPath(),
     args: [...appDir(), ...extra, '--no-proxy-server', ...MEDIA_FLAGS, ...args],
-    env: { ...cleanEnv(), ...env, DUOCALL_USER_DATA: userData },
+    env: { ...cleanEnv(), ...env, CHUMCALL_USER_DATA: userData },
   });
 }
 
@@ -106,9 +106,9 @@ async function host(win, name = 'Anya') {
   await win.fill('#username', name);
   await win.click('#btnHost');
   await win.waitForSelector('#call:not(.hidden)');
-  return win.evaluate(() => ({ info: window.__duocall.hosting, invite: window.__duocall.invite }));
+  return win.evaluate(() => ({ info: window.__chumcall.hosting, invite: window.__chumcall.invite }));
 }
-const waitPeers = (p, n, timeout = 20000) => p.waitForFunction((n) => [...window.__duocall.peers.values()]
+const waitPeers = (p, n, timeout = 20000) => p.waitForFunction((n) => [...window.__chumcall.peers.values()]
   .filter((x) => x.clientId && x.dc?.readyState === 'open').length === n, n, { timeout });
 const openChat = async (p) => { if (await p.isHidden('#chat')) await p.click('#btnChat'); };
 async function say(p, text) {
@@ -118,8 +118,8 @@ async function say(p, text) {
   await p.waitForTimeout(350);
 }
 const shown = async (p) => { await openChat(p); return p.$$eval('#chatList .msg .msg-body', (b) => b.map((x) => x.textContent)); };
-const stored = (p) => p.evaluate(() => window.__duocall.chat.map((m) => m.x));
-const idOf = (p, x) => p.evaluate((x) => window.__duocall.chat.find((m) => m.x === x || m.o === x)?.id, x);
+const stored = (p) => p.evaluate(() => window.__chumcall.chat.map((m) => m.x));
+const idOf = (p, x) => p.evaluate((x) => window.__chumcall.chat.find((m) => m.x === x || m.o === x)?.id, x);
 
 // ---- tiny test runner: check() prints, done() exits with the right code
 let fails = 0;

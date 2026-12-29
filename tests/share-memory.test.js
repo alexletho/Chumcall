@@ -21,10 +21,10 @@ L.run(async () => {
   const share = async () => {
     await A.click('#btnShare'); await A.waitForTimeout(200);
     if (await A.isVisible('#picker')) await A.click('#pickerGrid .source');
-    await A.waitForFunction(() => !!window.__duocall.local.screen, null, { timeout: 10000 });
+    await A.waitForFunction(() => !!window.__chumcall.local.screen, null, { timeout: 10000 });
     await A.waitForTimeout(800);
     await A.click('#btnShare');
-    await A.waitForFunction(() => !window.__duocall.local.screen);
+    await A.waitForFunction(() => !window.__chumcall.local.screen);
   };
 
   L.step('the echo remover reuses its audio engine');

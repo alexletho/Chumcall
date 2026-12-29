@@ -1,5 +1,5 @@
 'use strict';
-// DuoCall renderer: calls for up to 3 people (WebRTC mesh — every pair connects directly) with
+// Chumcall renderer: calls for up to 3 people (WebRTC mesh — every pair connects directly) with
 // mic, camera, screen/window sharing with system audio, and a persistent chat.
 //
 // Per pair of participants, the one who was in the room first ("offerer") creates four
@@ -27,7 +27,7 @@ const el = (tag, cls, text) => {
   if (text != null) e.textContent = text;
   return e;
 };
-const isElectron = !!window.duocall;
+const isElectron = !!window.chumcall;
 
 // Line icons (24×24, stroke = currentColor).
 const ICON_PATHS = {
@@ -97,13 +97,13 @@ function emptyRemote() {
 // localStorage is kept as a mirror and is the only store in a plain browser.
 function storeGet(key, fallback = null) {
   try {
-    const fromFile = window.duocall?.storeGet?.(key);
+    const fromFile = window.chumcall?.storeGet?.(key);
     if (fromFile != null) return JSON.parse(fromFile);
   } catch {}
   try {
     const v = JSON.parse(localStorage.getItem(key));
     if (v != null) {
-      if (window.duocall?.storeSet) window.duocall.storeSet(key, JSON.stringify(v)); // migrate
+      if (window.chumcall?.storeSet) window.chumcall.storeSet(key, JSON.stringify(v)); // migrate
       return v;
     }
   } catch {}
@@ -113,7 +113,7 @@ function storeGet(key, fallback = null) {
 function storeSet(key, value) {
   const json = JSON.stringify(value);
   try { localStorage.setItem(key, json); } catch {}
-  window.duocall?.storeSet?.(key, json).catch?.((e) => console.warn('store failed', key, e));
+  window.chumcall?.storeSet?.(key, json).catch?.((e) => console.warn('store failed', key, e));
 }
 
 // ---------------------------------------------------------------- appearance
@@ -222,7 +222,7 @@ function normalizeWsUrl(u) {
 }
 
 // Direct connections only (no TURN relay setting any more: an invite code pasted into that
-// box once broke every call, and direct connections are all DuoCall needs).
+// box once broke every call, and direct connections are all Chumcall needs).
 function iceServers() {
   return [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
 }
@@ -722,7 +722,7 @@ function updateLayout() {
   $('chatBadge').classList.toggle('hidden', !st.unread);
   if (st.unread !== st.shownUnread) {
     st.shownUnread = st.unread;
-    window.duocall?.setUnread(st.unread);
+    window.chumcall?.setUnread(st.unread);
   }
 }
 
@@ -861,7 +861,7 @@ function connectSignaling(urls, room) {
           resolve,
           timer: setTimeout(() => {
             st.helloWait = null;
-            reject(new Error('The host has an older DuoCall — update to the same version'));
+            reject(new Error('The host has an older Chumcall — update to the same version'));
           }, 5000),
         };
       };
@@ -880,7 +880,7 @@ function hostLost(host, timedOut = false) {
     st.roomClosed = true;
     st.hostCrashed = host?.name || 'server';
     for (const p of [...st.peers.values()]) if (p.isHost || !alive(p)) removePeer(p.id);
-    toast(host ? `${host.name}'s DuoCall closed unexpectedly (crashed or lost connection), so nobody new can join. You can keep talking.`
+    toast(host ? `${host.name}'s Chumcall closed unexpectedly (crashed or lost connection), so nobody new can join. You can keep talking.`
       : 'The room server stopped, so nobody new can join. You can keep talking.');
   } else {
     // Just us and the host. From here a crashed host app and a connection broken on the way (a VPN,
@@ -980,7 +980,7 @@ async function onSignal(msg) {
       clearTimeout(w.timer);
       if ((msg.v || 0) < PROTOCOL) {
         await leave();
-        return joinError('The host has an older DuoCall — update to the same version');
+        return joinError('The host has an older Chumcall — update to the same version');
       }
       sendServer({ type: 'join', v: PROTOCOL, room: w.room, proof: await joinProof(w.room, msg.nonce) });
       w.resolve();
@@ -990,7 +990,7 @@ async function onSignal(msg) {
     case 'joined':
       if (!Array.isArray(msg.peers)) {
         await leave();
-        return joinError('The host has an older DuoCall — update to the same version');
+        return joinError('The host has an older Chumcall — update to the same version');
       }
       st.myId = msg.id;
       st.maxPeers = msg.max || 3;
@@ -1048,7 +1048,7 @@ async function onSignal(msg) {
         'room-full': `The room is full (${msg.max || 3} people max)`,
         'bad-password': 'Wrong server password',
         'no-room': 'No room name given',
-        'old-version': 'The host has a newer DuoCall — please update',
+        'old-version': 'The host has a newer Chumcall — please update',
       }[msg.error] || msg.error;
       if (st.joinWait) { st.joinWait.reject(new Error(text)); st.joinWait = null; break; } // reconnecting
       await leave();
@@ -1143,8 +1143,8 @@ const NOISE_MODES = {
 const wasmSimd = () => WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]));
 
 async function loadAsset(name) {
-  if (window.duocall?.readAsset) {
-    const u8 = await window.duocall.readAsset(name);
+  if (window.chumcall?.readAsset) {
+    const u8 = await window.chumcall.readAsset(name);
     return u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength);
   }
   return (await fetch(name)).arrayBuffer();
@@ -1318,12 +1318,12 @@ const SCREEN_AUDIO_CONSTRAINTS = {
   suppressLocalAudioPlayback: false,
 };
 
-// Linux + PipeWire: take the sound from DuoCall's own virtual source, which receives every
-// app's playback except DuoCall (see pipewire-share.js) — the call never gets into it, so no
+// Linux + PipeWire: take the sound from Chumcall's own virtual source, which receives every
+// app's playback except Chumcall (see pipewire-share.js) — the call never gets into it, so no
 // echo removal is needed. Returns null if unavailable; the caller then uses system loopback.
 async function capturePipeWireSound() {
-  if (!isElectron || window.duocall.platform !== 'linux') return null;
-  const res = await window.duocall.pwShareStart().catch(() => null);
+  if (!isElectron || window.chumcall.platform !== 'linux') return null;
+  const res = await window.chumcall.pwShareStart().catch(() => null);
   if (!res?.ok) return null;
   try {
     let device = null;
@@ -1343,7 +1343,7 @@ async function capturePipeWireSound() {
     return s.getAudioTracks()[0];
   } catch (e) {
     console.warn('PipeWire share sound failed, falling back to loopback', e);
-    await window.duocall.pwShareStop().catch(() => {});
+    await window.chumcall.pwShareStop().catch(() => {});
     return null;
   }
 }
@@ -1353,13 +1353,13 @@ async function captureScreen(sourceId, withAudio) {
   if (withAudio) {
     const track = await capturePipeWireSound();
     if (track) {
-      if (isElectron) await window.duocall.selectSource(sourceId, false);
+      if (isElectron) await window.chumcall.selectSource(sourceId, false);
       let video;
       try {
         video = await navigator.mediaDevices.getDisplayMedia({ video: screenConstraints(), audio: false });
       } catch (e) {
         track.stop();
-        await window.duocall.pwShareStop().catch(() => {});
+        await window.chumcall.pwShareStop().catch(() => {});
         throw e;
       }
       video.addTrack(track);
@@ -1367,7 +1367,7 @@ async function captureScreen(sourceId, withAudio) {
       return video;
     }
   }
-  if (isElectron) await window.duocall.selectSource(sourceId, withAudio);
+  if (isElectron) await window.chumcall.selectSource(sourceId, withAudio);
   return navigator.mediaDevices.getDisplayMedia({
     video: screenConstraints(),
     audio: withAudio ? SCREEN_AUDIO_CONSTRAINTS : false,
@@ -1448,11 +1448,11 @@ async function processScreenAudio(raw) {
 }
 
 function stopPwShare() {
-  if (st.pwShare && isElectron) window.duocall.pwShareStop().catch(() => {});
+  if (st.pwShare && isElectron) window.chumcall.pwShareStop().catch(() => {});
   st.pwShare = false;
 }
 
-// The OS already keeps DuoCall out of the captured sound (typical on macOS): send the raw
+// The OS already keeps Chumcall out of the captured sound (typical on macOS): send the raw
 // sound and stop spending CPU on the remover.
 async function bypassEcho() {
   const raw = st.local.screen?.getAudioTracks()[0];
@@ -1518,21 +1518,21 @@ function showPermissionHelp() {
   modal.classList.remove('hidden');
   const close = () => modal.classList.add('hidden');
   $('permCancel').onclick = close;
-  $('permOpen').onclick = () => window.duocall.openScreenSettings();
-  $('permRelaunch').onclick = () => window.duocall.relaunch();
+  $('permOpen').onclick = () => window.chumcall.openScreenSettings();
+  $('permRelaunch').onclick = () => window.chumcall.relaunch();
 }
 
 function pickSource() {
   return new Promise(async (resolve) => {
-    const mac = window.duocall.platform === 'darwin';
+    const mac = window.chumcall.platform === 'darwin';
     if (mac) {
-      const access = await window.duocall.screenAccess().catch(() => 'unknown');
+      const access = await window.chumcall.screenAccess().catch(() => 'unknown');
       // 'not-determined': asking for sources makes macOS show its own prompt — let it.
       if (access === 'denied' || access === 'restricted') { showPermissionHelp(); return resolve(null); }
     }
     let sources;
     try {
-      sources = await window.duocall.getSources();
+      sources = await window.chumcall.getSources();
     } catch (e) {
       if (mac) showPermissionHelp(); else alert("Couldn't list screens: " + e.message);
       return resolve(null);
@@ -1736,12 +1736,12 @@ async function updateStats() {
   const me = el('div', 'st-block');
   const head = el('div', 'st-head');
   head.append(el('b', null, 'This computer'));
-  const m = await window.duocall?.appMetrics?.().catch(() => null);
+  const m = await window.chumcall?.appMetrics?.().catch(() => null);
   if (m) {
     const cpu = Math.round(m.cpu);
-    head.append(chip(`CPU ${cpu}%`, `All DuoCall processes, in % of one CPU core (this computer has ${m.cores}). 100% = one core fully busy.`, cpu > 150 ? 'warn' : ''),
-      chip(`RAM ${m.memExact ? '' : '≤ '}${Math.round(m.memMB)} MB`, m.memExact ? 'Memory used by all DuoCall processes'
-        : 'Memory of all DuoCall processes added up — memory they share is counted more than once, so the real use is lower'));
+    head.append(chip(`CPU ${cpu}%`, `All Chumcall processes, in % of one CPU core (this computer has ${m.cores}). 100% = one core fully busy.`, cpu > 150 ? 'warn' : ''),
+      chip(`RAM ${m.memExact ? '' : '≤ '}${Math.round(m.memMB)} MB`, m.memExact ? 'Memory used by all Chumcall processes'
+        : 'Memory of all Chumcall processes added up — memory they share is counted more than once, so the real use is lower'));
     const parts = Object.entries(m.parts).filter(([, v]) => v >= 1).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${Math.round(v)}`);
     me.append(head);
     if (parts.length) me.append(el('div', 'st-sub', parts.join(' · ')));
@@ -1842,7 +1842,7 @@ async function hostRoom() {
 
 // Opens a room in this app (embedded server) and copies its invite code.
 async function startHosting() {
-  const [info, publicIp] = await Promise.all([window.duocall.hostStart(), stunPublicIp()]);
+  const [info, publicIp] = await Promise.all([window.chumcall.hostStart(), stunPublicIp()]);
   if (publicIp && !info.addrs.some((a) => a.host === publicIp)) info.addrs.push({ kind: 'internet?', host: publicIp });
   st.hosting = info;
   st.invite = encodeInvite(info);
@@ -1853,7 +1853,7 @@ async function startHosting() {
 
 async function copyInvite() {
   if (!st.invite) return;
-  if (window.duocall) await window.duocall.copy(st.invite);
+  if (window.chumcall) await window.chumcall.copy(st.invite);
   else await navigator.clipboard.writeText(st.invite).catch(() => {});
   const b = $('btnCopyInvite').querySelector('.lbl');
   b.textContent = 'Copied ✓';
@@ -1901,8 +1901,8 @@ async function leave() {
   $('localCam').srcObject = null;
   $('localScreen').srcObject = null;
   stopCallTimers();
-  window.duocall?.pttGlobal?.(null).catch(() => {});
-  if (st.hosting && window.duocall) await window.duocall.hostStop().catch(() => {});
+  window.chumcall?.pttGlobal?.(null).catch(() => {});
+  if (st.hosting && window.chumcall) await window.chumcall.hostStop().catch(() => {});
   st.hosting = null;
   st.invite = null;
   st.unread = 0;
@@ -1954,7 +1954,7 @@ function connectionLost(host = null) {
   st.net = { tries: 0, busy: false, host, quick, next: Date.now() + (quick ? 1 : st.retryEverySec || RETRY_EVERY) * 1000 };
   clearInterval(st.netTick);
   st.netTick = setInterval(renderNet, 1000);
-  toast(`${host ? `Lost the connection to ${host}` : 'Connection lost'}. DuoCall is trying to get back in.`);
+  toast(`${host ? `Lost the connection to ${host}` : 'Connection lost'}. Chumcall is trying to get back in.`);
 }
 
 async function retryNow() {
@@ -1998,7 +1998,7 @@ function renderNet() {
     const here = [...st.peers.values()].some((p) => p.connected);
     text = !here ? 'The room is closed.'
       : st.hostCrashed === 'server' ? 'The room server stopped, so nobody new can join.'
-      : st.hostCrashed ? `${st.hostCrashed}'s DuoCall closed unexpectedly, so nobody new can join.`
+      : st.hostCrashed ? `${st.hostCrashed}'s Chumcall closed unexpectedly, so nobody new can join.`
       : 'The host left, so nobody new can join.';
     reopen = here && isElectron && !st.reopening;
     if (st.reopening) text = 'Opening the room again…';
@@ -2036,7 +2036,7 @@ async function followRoom(p, invite) {
   if (st.hosting) {
     // we both pressed "Open room again" at once: the smaller id wins, the other one follows
     if (!(st.reopenedAt && Date.now() - st.reopenedAt < 30000 && p.clientId < st.clientId)) return;
-    await window.duocall.hostStop().catch(() => {});
+    await window.chumcall.hostStop().catch(() => {});
     st.hosting = null;
     st.invite = null;
     $('invite').classList.add('hidden');
@@ -2130,7 +2130,7 @@ async function renderDevices() {
 }
 const inCall = () => !$('call').classList.contains('hidden');
 
-// Everything DuoCall plays goes to the chosen speakers: friends' voices and screen sound,
+// Everything Chumcall plays goes to the chosen speakers: friends' voices and screen sound,
 // the chimes, and the echo remover's playback.
 function applySpeaker() {
   const id = st.devices.spk;
@@ -2217,24 +2217,24 @@ function stopMeter() {
 
 // Push to talk in other apps (games): a key watcher in the main process, only during calls.
 async function syncGlobalPtt() {
-  if (!window.duocall?.pttGlobal) return;
+  if (!window.chumcall?.pttGlobal) return;
   const want = $('pttOn').checked && $('pttGlobal').checked && inCall();
-  if (!want) { await window.duocall.pttGlobal(null).catch(() => {}); return setPttHint(); }
-  const r = await window.duocall.pttGlobal(st.pttKey).catch(() => ({ ok: false, reason: 'unavailable' }));
+  if (!want) { await window.chumcall.pttGlobal(null).catch(() => {}); return setPttHint(); }
+  const r = await window.chumcall.pttGlobal(st.pttKey).catch(() => ({ ok: false, reason: 'unavailable' }));
   setPttHint(r);
-  if (!r.ok && r.reason !== 'mac-permission') toast("Push to talk in other apps couldn't start — it still works while DuoCall is in front");
+  if (!r.ok && r.reason !== 'mac-permission') toast("Push to talk in other apps couldn't start — it still works while Chumcall is in front");
 }
 function setPttHint(r) {
   const h = $('pttHint');
-  if (!$('pttOn').checked || !$('pttGlobal').checked) h.textContent = 'Works while the DuoCall window is in front.';
+  if (!$('pttOn').checked || !$('pttGlobal').checked) h.textContent = 'Works while the Chumcall window is in front.';
   else if (!r || r.ok) h.textContent = r?.wayland ? 'Works in every app during calls. On Wayland, only while an X11 app is in front.'
     : 'Works in every app, only while you are in a call.';
-  else if (r.reason === 'mac-permission') h.textContent = 'macOS needs a permission: System Settings → Privacy & Security → Accessibility → switch DuoCall on. Then switch this off and on again.';
-  else if (r.reason === 'no-x11') h.textContent = 'Not available on this desktop (Wayland without X11). Works while DuoCall is in front.';
-  else h.textContent = "Couldn't start on this computer. Works while DuoCall is in front.";
+  else if (r.reason === 'mac-permission') h.textContent = 'macOS needs a permission: System Settings → Privacy & Security → Accessibility → switch Chumcall on. Then switch this off and on again.';
+  else if (r.reason === 'no-x11') h.textContent = 'Not available on this desktop (Wayland without X11). Works while Chumcall is in front.';
+  else h.textContent = "Couldn't start on this computer. Works while Chumcall is in front.";
 }
 $('pttGlobal').onchange = () => { saveSettings(); syncGlobalPtt(); };
-window.duocall?.onPttGlobal?.((down) => { if (pttOn()) setMicLive(down); });
+window.chumcall?.onPttGlobal?.((down) => { if (pttOn()) setMicLive(down); });
 if (!isElectron) $('pttGlobalRow').classList.add('hidden');
 
 function renderFriendVols() {
@@ -2267,12 +2267,12 @@ function renderFriendVols() {
 
 async function renderStorage() {
   const used = $('storageUsed');
-  if (!window.duocall?.attUsage) { used.textContent = 'Files are kept in memory in the browser version.'; $('btnOpenFiles').classList.add('hidden'); return; }
-  const bytes = await window.duocall.attUsage().catch(() => 0);
+  if (!window.chumcall?.attUsage) { used.textContent = 'Files are kept in memory in the browser version.'; $('btnOpenFiles').classList.add('hidden'); return; }
+  const bytes = await window.chumcall.attUsage().catch(() => 0);
   used.textContent = `Received files use ${fmtSize(bytes)}`;
 }
 
-// Push to talk: hold a key (default Space) to open the mic. Only while DuoCall is in front —
+// Push to talk: hold a key (default Space) to open the mic. Only while Chumcall is in front —
 // the system doesn't give apps key releases from other windows without extra permissions.
 const keyLabel = (code) => code === 'Space' ? 'Space' : code.replace(/^Key/, '').replace(/^Digit/, '').replace(/^Numpad/, 'Num ')
   .replace(/^Arrow/, '').replace('Backquote', '`').replace('ShiftLeft', 'Left Shift').replace('ShiftRight', 'Right Shift')
@@ -2328,9 +2328,9 @@ $('btnSettingsJoin').onclick = openSettings;
 $('btnSettingsCall').onclick = openSettings;
 $('settingsClose').onclick = closeSettings;
 $('settings').addEventListener('click', (e) => { if (e.target === $('settings')) closeSettings(); });
-$('btnOpenFiles').onclick = () => window.duocall?.attOpenFolder();
-$('btnLicenses').onclick = () => window.duocall?.openLicenses();
-if (!window.duocall?.openLicenses) $('btnLicenses').classList.add('hidden');
+$('btnOpenFiles').onclick = () => window.chumcall?.attOpenFolder();
+$('btnLicenses').onclick = () => window.chumcall?.openLicenses();
+if (!window.chumcall?.openLicenses) $('btnLicenses').classList.add('hidden');
 $('btnRetry').onclick = retryNow;
 $('btnReopen').onclick = reopenRoom;
 
@@ -2462,15 +2462,15 @@ for (const b of $('qualitySeg').querySelectorAll('button')) {
   b.onclick = () => { $('quality').value = b.dataset.q; syncQualitySeg(); onQualityChange(); };
 }
 st.appVersion = isElectron ? null : 'web';
-if (window.duocall?.version) window.duocall.version().then((v) => { st.appVersion = v; $('version').textContent = 'version ' + v; $('aboutVersion').textContent = 'DuoCall ' + v; });
+if (window.chumcall?.version) window.chumcall.version().then((v) => { st.appVersion = v; $('version').textContent = 'version ' + v; $('aboutVersion').textContent = 'Chumcall ' + v; });
 
 loadSettings();
 syncQualitySeg();
 syncNoiseSeg();
 // The experimental Linux VA-API switch is gone: if it was ever turned on, turn it back off
 // (main.js reads it before Chromium starts, so it applies from the next start).
-window.duocall?.configGet?.().then((cfg) => { if (cfg.hwVideo) window.duocall.configSet({ hwVideo: false }); });
+window.chumcall?.configGet?.().then((cfg) => { if (cfg.hwVideo) window.chumcall.configSet({ hwVideo: false }); });
 // The app starts rooms itself; connecting to a separate server is for the browser version.
 if (isElectron) $('ownServer').classList.add('hidden');
 // chat.js (loaded next) wires and loads the chat.
-window.__duocall = st; // for debugging from devtools
+window.__chumcall = st; // for debugging from devtools

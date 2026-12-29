@@ -1,17 +1,17 @@
-// Linux + PipeWire: share "everything the computer plays except DuoCall itself".
+// Linux + PipeWire: share "everything the computer plays except Chumcall itself".
 //
 // System loopback (the monitor of the default output) also contains the call, so friends
 // would hear themselves; subtracting it afterwards is unreliable on PipeWire (its adaptive
 // resampling jitters the path). PipeWire can link one stream to several places, so instead:
-//   - create a virtual source "DuoCall-share" (shows up as an input device),
+//   - create a virtual source "Chumcall-share" (shows up as an input device),
 //   - whenever a new playback stream appears (pactl subscribe; plus a slow safety poll), link
-//     the output ports of every playback stream that is NOT DuoCall to it.
+//     the output ports of every playback stream that is NOT Chumcall to it.
 // Apps keep playing to the speakers exactly as before (no added latency); the capture simply
 // never contains the call. Needs pactl, pw-dump and pw-link (standard on PipeWire desktops).
 const { execFile, spawn } = require('child_process');
 
-const NODE_NAME = 'duocall_share';
-const LABEL = 'DuoCall-share';
+const NODE_NAME = 'chumcall_share';
+const LABEL = 'Chumcall-share';
 
 function run(cmd, args, timeout = 4000) {
   return new Promise((resolve, reject) => {
@@ -29,7 +29,7 @@ const CHANNEL_MAP = {
 
 class PipeWireShare {
   constructor({ isOwnStream, log = () => {} }) {
-    this.isOwnStream = isOwnStream; // (props) => true for DuoCall's own playback
+    this.isOwnStream = isOwnStream; // (props) => true for Chumcall's own playback
     this.log = log;
     this.moduleId = null;
     this.timer = null;
